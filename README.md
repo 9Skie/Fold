@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="src/walkthrough.mp4"><img src="docs/images/demo.gif" alt="Dragging tasks in Kanban, scheduling them in Gantt, and focusing on one in Radial"></a>
+  <a href="src/walkthrough.mp4"><img src="docs/images/demo.gif" alt="One film project in Fold: sorting tasks in Kanban, writing notes, scheduling in Gantt, and focusing in Radial"></a>
 </p>
 
 Fold keeps your tasks on your computer, offline, without an account. The same list opens in three views:
