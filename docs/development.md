@@ -56,7 +56,7 @@ Before marking a platform build as tested, try it in a clean desktop account. Ch
 
 ## Screenshots and walkthrough
 
-After `npm run build`, run `npm run screens` to capture the real interface in `.cache/screens/`. The three short-film screenshots are `kanban.png`, `gantt.png`, and `radial.png`. Review them before copying them into `docs/images/`.
+After `npm run build`, run `npm run screens` to capture the real interface in `.cache/screens/`. The short-film screenshots for the README and the guide are `kanban`, `gantt`, and `radial`, each ending in `-dark.png` and `-light.png`. Add `-- .cache/screens guide` to take only those. Review them before copying them into `docs/images/`.
 
 Both desktop builds include the same narrated walkthrough. The source recordings are in `scripts/tour/voice/`. The optional recording tools require FFmpeg. Use `npm run tour -- 1` to preview one section in `.cache/tour/`. Running `npm run tour` without section numbers replaces `src/walkthrough.mp4` and `src/walkthrough.json`.
 

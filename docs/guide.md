@@ -21,7 +21,10 @@ Switch views at the top right of the window. A change in one view shows up in th
 
 ### Kanban
 
-![Kanban board for a short film with Unsorted, Script, Shoot, and Edit columns](images/kanban.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/kanban-dark.png">
+  <img src="images/kanban-light.png" alt="Kanban board for a short film with Unsorted, Script, Shoot, and Edit columns">
+</picture>
 
 Click **Add task**, type a title, and press Enter. Drag a task between two others to reorder it or onto another task to make it a subtask. The fill behind the title shows progress.
 
@@ -31,7 +34,10 @@ Use the back arrow to return to the previous group of levels. Click a parent nam
 
 ### Gantt
 
-![Gantt chart showing filming dates, dependencies, and the unscheduled tray](images/gantt.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/gantt-dark.png">
+  <img src="images/gantt-light.png" alt="Gantt chart showing filming dates, dependencies, and the unscheduled tray">
+</picture>
 
 - **Schedule a task.** Click a day or drag across several days in a column’s Add task row. Type the title in the new bar. Typing on the left adds a task for today.
 - **Change dates.** Drag a bar to move it or drag either end to resize it. Dates cover whole days, including the end date.
@@ -44,7 +50,10 @@ Gray means upcoming, green means active, yellow means waiting on a prerequisite,
 
 ### Radial
 
-![The same film as rings of columns, tasks, and subtasks](images/radial.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/radial-dark.png">
+  <img src="images/radial-light.png" alt="The same film as rings of columns, tasks, and subtasks">
+</picture>
 
 The center is the list. The next ring holds its columns, followed by tasks and subtasks. A higher priority makes a task’s slice wider. A yellow, orange, or red rim indicates low, medium, or high priority.
 

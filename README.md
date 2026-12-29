@@ -5,36 +5,58 @@
 <h1 align="center">Fold</h1>
 
 <p align="center">
-  I didn’t want to pay a monthly subscription for a to-do list.<br>
-  I picked the features and tried out each version. AI wrote almost all the code.
+  I don’t want to pay a monthly subscription for a to-do list. So AI wrote one for me.
 </p>
 
 <p align="center">
-  <a href="src/walkthrough.mp4?raw=true">Demo video (2:43)</a> ·
-  <a href="docs/guide.md">User guide</a> ·
-  <a href="docs/development.md">Build from source</a>
+  <a href="src/walkthrough.mp4"><img src="docs/images/demo.gif" alt="Dragging tasks in Kanban, scheduling them in Gantt, and focusing on one in Radial"></a>
 </p>
 
-![Radial view of a short film, with the script, shoot and edit arranged around the project](docs/images/radial.png)
+Fold keeps your tasks on your computer, offline, without an account. The same list opens in three views:
 
-Fold keeps your tasks, subtasks, and notes on your computer. It works offline without an account.
+- [Kanban](#kanban)
+- [Gantt](#gantt)
+- [Radial](#radial)
 
-The same list opens in three views. **Radial** shows how a project breaks down into smaller tasks. Double-click a slice to focus on that branch.
+## Kanban
 
-| [Kanban](docs/guide.md#kanban) | [Gantt](docs/guide.md#gantt) |
-| --- | --- |
-| [![Film tasks grouped into columns and nested by scene](docs/images/kanban.png)](docs/images/kanban.png) | [![A shooting schedule with dependencies between filming and editing](docs/images/gantt.png)](docs/images/gantt.png) |
-| Drag tasks between columns or nest them under another task. | Drag across days to schedule tasks and link the ones that depend on each other. |
+Drag tasks between columns, or drop one on another to make it a subtask. The fill behind each task shows its progress.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/kanban-dark.png">
+  <img src="docs/images/kanban-light.png" alt="Film tasks grouped into columns and nested by scene">
+</picture>
+
+## Gantt
+
+Drag across days to schedule a task, and link the ones that depend on each other. Tasks without a date wait at the bottom.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gantt-dark.png">
+  <img src="docs/images/gantt-light.png" alt="A shooting schedule with dependencies between filming and editing">
+</picture>
+
+## Radial
+
+See the whole project from the center out: columns, then tasks, then subtasks. Higher priority makes a slice wider. Double-click a slice to focus on it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/radial-dark.png">
+  <img src="docs/images/radial-light.png" alt="A short film, with the script, shoot and edit arranged around the project">
+</picture>
 
 ## Install
 
-- **Mac** (Apple silicon, macOS 13 or later) — Open the DMG and drag Fold into Applications.
-- **Windows** (x64, experimental) — Run the EXE and follow the installer.
+| | Requires | Install |
+| --- | --- | --- |
+| **Mac** | Apple silicon, macOS 13 or later | Open the DMG and drag Fold into Applications. |
+| **Windows** (experimental) | x64 | Run the EXE and follow the installer. |
 
-The Mac app hasn’t been notarized by Apple. The Windows installer is unsigned and hasn’t been tested on Windows. You may see a security warning when you first open Fold.
+> [!NOTE]
+> The Mac app hasn’t been notarized by Apple. The Windows installer is unsigned and hasn’t been tested on Windows. You may see a security warning when you first open Fold.
 
-You can replay the demo in **Settings → Walkthrough**. To back up your tasks, notes, and attachments, choose **Settings → Export a copy…**.
+For everything else, see the [user guide](docs/guide.md) or [build Fold from source](docs/development.md).
 
 ## License
 
-Fold’s source code is available under the [MIT License](LICENSE). The demo uses a fictional film project and narration generated with ElevenLabs.
+[MIT](LICENSE)
