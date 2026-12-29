@@ -15,7 +15,7 @@ export class Fold {
     page.on('console', (m) => { if (m.type() === 'error') this.problems.push(m.text()) })
   }
 
-  static async open(home: string, size: [number, number] = [1440, 900]) {
+  static async open(home: string, size: [number, number] | null = [1440, 900]) {
     const packaged = process.env.FOLD_APP
     const quiet = '--disable-audio-output'
     const app = await electron.launch({
@@ -28,7 +28,7 @@ export class Fold {
     const page = await app.firstWindow()
     await page.waitForSelector('.app')
     const fold = new Fold(app, page, home)
-    await fold.resize(...size)
+    if (size) await fold.resize(...size)
     return fold
   }
 

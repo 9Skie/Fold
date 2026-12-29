@@ -13,12 +13,14 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { StorageClient } from './storage-client'
+import { saveWindow, windowOptions } from './window-state'
 import type { Data } from '../src/model'
 
 app.setName('Fold')
 const home = path.resolve(process.env.FOLD_TEST_HOME || path.join(app.getPath('appData'), 'Fold'))
 fs.mkdirSync(home, { recursive: true, mode: 0o700 })
 app.setPath('userData', home)
+const windowFile = path.join(home, 'window.json')
 const page = pathToFileURL(path.join(__dirname, '../dist/index.html')).href
 const backgroundTest = !!process.env.FOLD_TEST_HOME
 const mac = process.platform === 'darwin'
@@ -151,10 +153,7 @@ function showWindow() {
     return
   }
   const win = new BrowserWindow({
-    width: 1450,
-    height: 916,
-    minWidth: 860,
-    minHeight: 580,
+    ...windowOptions(windowFile),
     show: false,
     title: 'Fold',
     backgroundColor: '#1b1b1d',
@@ -169,6 +168,12 @@ function showWindow() {
     },
   })
   window = win
+  // In native full screen, Escape belongs to the window before any editor or dialog.
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.key !== 'Escape' || !win.isFullScreen()) return
+    event.preventDefault()
+    if (!input.isAutoRepeat) win.setFullScreen(false)
+  })
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^(https?:\/\/|mailto:)/i.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
@@ -178,6 +183,7 @@ function showWindow() {
     window = null
   })
   win.on('close', (e) => {
+    saveWindow(windowFile, win)
     if (mac && !quitting) {
       e.preventDefault()
       win.hide()

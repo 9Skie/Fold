@@ -75,6 +75,8 @@ async function bundleApp(staging) {
     icon: buildIcon(staging),
     extraResource: [path.resolve('LICENSE'), path.join(staging, notices)],
     asar: true,
+    // Electron Packager clears its temporary folder, so concurrent builds need their own.
+    tmpdir: staging,
     out: path.join(staging, 'bundle'),
   })
   return output

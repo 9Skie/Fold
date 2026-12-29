@@ -3,6 +3,59 @@ import { Fold, expect, seed, temporaryHome, test } from './desktop'
 import { example } from './example'
 import { rmSync } from 'node:fs'
 
+test('the first window fills the desktop and a relaunch restores the chosen frame', async () => {
+  const home = temporaryHome()
+  let f = await Fold.open(home, null)
+  try {
+    const { bounds, area, full } = await f.app.evaluate(({ BrowserWindow, screen }) => {
+      const win = BrowserWindow.getAllWindows()[0]
+      const bounds = win.getBounds()
+      return { bounds, area: screen.getDisplayMatching(bounds).workArea, full: win.isFullScreen() }
+    })
+    expect(full).toBe(false)
+    expect(bounds).toEqual(area)
+    const chosen = await f.app.evaluate(({ BrowserWindow }, area) => {
+      const win = BrowserWindow.getAllWindows()[0]
+      const [w, h] = win.getMinimumSize()
+      const dx = Math.floor((area.width - w) / 3)
+      const dy = Math.floor((area.height - h) / 3)
+      win.setBounds({ x: area.x + dx, y: area.y + dy, width: area.width - 2 * dx, height: area.height - 2 * dy })
+      return win.getBounds()
+    }, area)
+    await f.app.close()
+    f = await Fold.open(home, null)
+    expect(await f.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds())).toEqual(chosen)
+  } finally {
+    await f.app.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('Escape leaves full screen before it cancels an edit', async ({ empty: f }) => {
+  // Keep the test off the user's desktop while exercising Electron's real keyboard handler.
+  await f.app.evaluate(({ BrowserWindow }) => {
+    const win = BrowserWindow.getAllWindows()[0]
+    let full = true
+    win.isFullScreen = () => full
+    win.setFullScreen = (value) => { full = value }
+  })
+  // Playwright's page.keyboard bypasses Electron's before-input-event.
+  const escape = () => f.app.evaluate(({ BrowserWindow }) => {
+    const { webContents } = BrowserWindow.getAllWindows()[0]
+    webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Escape' })
+    webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Escape' })
+  })
+  const field = f.page.locator('#first-adder')
+  await field.click()
+  await f.page.keyboard.type('Two words')
+  await escape()
+  expect(await f.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen())).toBe(false)
+  await expect(field).toHaveValue('Two words')
+  await expect(field).toBeFocused()
+  await escape()
+  await expect(field).toHaveValue('')
+})
+
 test('a new library is an empty Inbox with nothing extra', async ({ empty: f }) => {
   await expect(f.page.locator('.side-row .name')).toHaveText(['Inbox', 'Today', 'Calendar', 'Completed', 'Trash', 'Settings'])
   await expect(f.page.locator('h1')).toHaveText('Inbox')
