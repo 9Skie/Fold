@@ -1,0 +1,61 @@
+{
+  "name": "fold-local",
+  "productName": "Fold",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "A local task manager with Kanban, Gantt and Radial views for macOS and Windows.",
+  "type": "module",
+  "main": "out/main.cjs",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build && node scripts/desktop.mjs",
+    "start": "npm run build && electron .",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "package": "npm run typecheck && node scripts/package.mjs",
+    "package:win": "npm run package -- --win",
+    "installer:mac": "npm run package -- --mac --installer",
+    "installer:win": "npm run package -- --win --installer",
+    "pretest:e2e": "npm run build && install-electron",
+    "test:e2e": "playwright test",
+    "test:app": "playwright test --config=playwright.app.config.ts",
+    "check": "npm test && npm run test:e2e",
+    "screens": "node --import tsx scripts/screens.ts",
+    "tour": "node --import tsx scripts/tour.ts"
+  },
+  "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "@lezer/common": "1.5.7",
+    "@lezer/markdown": "1.8.3",
+    "katex": "0.19.4",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@electron/asar": "4.3.4",
+    "@electron/packager": "20.3.1",
+    "@playwright/test": "1.66.1",
+    "@resvg/resvg-js": "2.6.2",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3",
+    "resedit": "2.0.3",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "fsevents": false
+  }
+}

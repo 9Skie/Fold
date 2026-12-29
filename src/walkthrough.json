@@ -1,0 +1,37 @@
+{
+  "length": 162.933,
+  "sections": [
+    {
+      "name": "Inbox",
+      "at": 0
+    },
+    {
+      "name": "Kanban",
+      "at": 23.067
+    },
+    {
+      "name": "Tasks",
+      "at": 39.967
+    },
+    {
+      "name": "Gantt",
+      "at": 65.617
+    },
+    {
+      "name": "Radial",
+      "at": 91.883
+    },
+    {
+      "name": "Calendar",
+      "at": 117.383
+    },
+    {
+      "name": "Several",
+      "at": 131.733
+    },
+    {
+      "name": "Search",
+      "at": 144
+    }
+  ]
+}

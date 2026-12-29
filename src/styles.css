@@ -1,0 +1,501 @@
+/* Fold. Grayscale everywhere. Color only ever means priority or schedule status. */
+:root {
+  color-scheme: dark;
+  --bg: #1b1b1d;
+  --side-bg: #161618;
+  --card: #242427;
+  --card-hover: #2a2a2e;
+  --lit: #ffffff12;
+  --raised: #2b2b2f;
+  --field: #ffffff0d;
+  --hover: #ffffff0f;
+  --active: #ffffff17;
+  --line: #ffffff14;
+  --line-strong: #ffffff29;
+  --text: #ececee;
+  --text-2: #a5a5ad;
+  --text-3: #7f7f88;
+  --solid: #ececee;
+  --on-solid: #1b1b1d;
+  --focus: #ffffff70;
+  --p1: #e2c14d;
+  --p2: #ef9450;
+  --p3: #ef6461;
+  --go: #5dbb8d;
+  --wait: #dcb550;
+  --late: #e8696a;
+  --idle: #8d8d96;
+  --shadow: 0 1px 2px #0004, 0 12px 36px #0007;
+  --lift: 0 2px 6px #0005, 0 18px 40px #0008;
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --slow: 280ms;
+  --bar-h: 52px;
+  font: 14px/20px -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fcfcfd;
+  --side-bg: #f3f3f5;
+  --card: #f3f3f5;
+  --card-hover: #ececef;
+  --lit: #0000000f;
+  --raised: #ffffff;
+  --field: #0000000a;
+  --hover: #0000000a;
+  --active: #00000012;
+  --line: #00000014;
+  --line-strong: #0000002b;
+  --text: #232327;
+  --text-2: #5f5f68;
+  --text-3: #797983;
+  --solid: #29292e;
+  --on-solid: #ffffff;
+  --focus: #00000060;
+  --p1: #c79a12;
+  --p2: #dc7526;
+  --p3: #d64545;
+  --go: #2f9668;
+  --wait: #c0921c;
+  --late: #d14d4d;
+  --idle: #8b8b95;
+  --shadow: 0 1px 2px #0000000f, 0 12px 32px #00000021;
+  --lift: 0 2px 6px #00000014, 0 16px 36px #0000002b;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body, #root { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  user-select: none;
+  cursor: default;
+}
+button, input, textarea { font: inherit; color: inherit; background: none; border: 0; padding: 0; outline: 0; }
+button { cursor: default; text-align: left; }
+input::placeholder, textarea::placeholder { color: var(--text-3); opacity: 1; }
+svg { flex: none; display: block; }
+h1, h2, h3 { font: inherit; }
+/* Rings appear once you navigate with the keyboard, and go away when you use the mouse. */
+:focus-visible { outline: none; }
+.by-keyboard :focus-visible:not(input, textarea, [contenteditable], [data-quiet-focus]) { outline: 2px solid var(--focus); outline-offset: 1px; }
+.by-keyboard input:is([type='range'], [type='checkbox']):focus-visible { outline: 2px solid var(--focus); }
+::selection { background: #8f8f9a66; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border: 3px solid transparent; background-clip: padding-box; border-radius: 9px; }
+::-webkit-scrollbar-corner, ::-webkit-scrollbar-track { background: transparent; }
+[inert] { pointer-events: none; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+html.is-dragging, html.is-dragging * { cursor: grabbing !important; }
+html.is-resizing-x, html.is-resizing-x * { cursor: col-resize !important; }
+html.is-resizing-y, html.is-resizing-y * { cursor: row-resize !important; }
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.97); } }
+/* The old theme leaves as one picture. Clicks go through it. */
+.repaint * { transition: none !important; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root) { animation-duration: 160ms; }
+
+/* Shared controls */
+.icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 7px;
+  color: var(--text-2);
+  transition: background 120ms, color 120ms;
+}
+.icon:hover { background: var(--hover); color: var(--text); }
+.icon:active { background: var(--active); }
+.icon.small { width: 24px; height: 24px; border-radius: 6px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--active);
+  font-size: 13px;
+  font-weight: 510;
+  white-space: nowrap;
+  transition: background 120ms, opacity 120ms;
+}
+.btn:hover { background: var(--line-strong); }
+.btn.quiet { background: none; color: var(--text-2); }
+.btn.quiet:hover { background: var(--hover); color: var(--text); }
+.btn.solid { background: var(--solid); color: var(--on-solid); }
+.btn.solid:hover { opacity: 0.88; }
+.btn:disabled { opacity: 0.4; pointer-events: none; }
+
+.check {
+  --c: var(--text-3);
+  position: relative;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 5px;
+  border: 1.5px solid var(--c);
+  transition: background 100ms, border-color 100ms, transform 140ms var(--ease);
+}
+.check::before { content: ''; position: absolute; inset: -8px; }
+.check.p1 { --c: var(--p1); }
+.check.p2 { --c: var(--p2); }
+.check.p3 { --c: var(--p3); }
+.check:not(.p0) { background: color-mix(in srgb, var(--c) 13%, transparent); }
+.check:hover { background: color-mix(in srgb, var(--c) 28%, transparent); }
+.check:active { transform: scale(0.88); }
+.check svg { position: absolute; inset: 0; margin: auto; stroke: var(--bg); stroke-dasharray: 14; stroke-dashoffset: 14; }
+.check.on { background: var(--c); }
+.check.on svg { stroke-dashoffset: 0; transition: stroke-dashoffset 140ms var(--ease); }
+
+.rename {
+  field-sizing: content;
+  min-width: 2ch;
+  max-width: 100%;
+  border-radius: 3px;
+  box-shadow: 0 0 0 4px var(--field);
+  background: var(--field);
+  user-select: text;
+}
+
+.popover {
+  position: fixed;
+  z-index: 50;
+  background: var(--raised);
+  border-radius: 12px;
+  box-shadow: var(--shadow), 0 0 0 0.5px var(--line-strong);
+  padding: 6px;
+  animation: pop 130ms var(--ease);
+  outline: none;
+}
+.menu { min-width: 190px; }
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.menu-item svg { color: var(--text-2); }
+.menu-item:hover, .menu-item:focus-visible { background: var(--active); outline: none; }
+.menu-item .end { margin-left: auto; color: var(--text-3); font-size: 12px; }
+.menu-rule { height: 1px; background: var(--line); margin: 6px 4px; }
+
+dialog.modal {
+  margin: auto;
+  border: 0;
+  color: inherit;
+  background: var(--raised);
+  border-radius: 14px;
+  padding: 20px;
+  width: min(420px, calc(100vw - 48px));
+  max-height: min(640px, calc(100vh - 80px));
+  box-shadow: var(--shadow), 0 0 0 0.5px var(--line-strong);
+  animation: pop 170ms var(--ease);
+  outline: none;
+}
+dialog.modal::backdrop { background: #0007; animation: fade 170ms; }
+/* The dark behind a dialog goes when it closes. A shadow around the leaving dialog lets that fade too. */
+dialog.modal.going { box-shadow: var(--shadow), 0 0 0 0.5px var(--line-strong), 0 0 0 200vmax #0007; }
+.modal h2 { font-size: 15px; font-weight: 600; }
+.modal p { color: var(--text-2); font-size: 13px; line-height: 19px; margin-top: 8px; }
+.modal footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+
+.toast {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: 24px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 38px;
+  padding: 0 6px 0 14px;
+  border-radius: 11px;
+  background: var(--raised);
+  box-shadow: var(--shadow), 0 0 0 0.5px var(--line-strong);
+  font-size: 13px;
+  animation: rise 200ms var(--ease);
+  max-width: calc(100vw - 48px);
+}
+/* A newer message keeps the box. Only its words fade in. */
+.toast > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 8px; animation: fade 160ms; }
+.toast .btn { height: 27px; padding: 0 9px; border-radius: 7px; }
+
+/* On its way out. It keeps its look, and nothing can touch it. */
+.going { margin: 0 !important; translate: none; pointer-events: none; }
+.going, .going * { animation: none !important; }
+body > .going { z-index: 60; }
+
+/* The top bar moves the window. Anything floating over it takes its own clicks. */
+.popover, .toast, dialog.modal, dialog.modal::backdrop { -webkit-app-region: no-drag; }
+
+/* The field that looks like a button */
+.adder {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 38px;
+  flex: none;
+  /* The plus sits exactly above the checkboxes. */
+  padding: 0 12px 0 22px;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text-3);
+  cursor: text;
+  transition: background 120ms, box-shadow 120ms;
+}
+.adder input { flex: 1; min-width: 0; color: var(--text); user-select: text; }
+.adder:hover { background: var(--card-hover); }
+.adder:focus-within { background: var(--card-hover); box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+/* Dragging */
+.drop-line {
+  position: fixed;
+  z-index: 40;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--text);
+  pointer-events: none;
+  opacity: 0;
+  transition: top 90ms var(--ease), left 90ms var(--ease), opacity 90ms;
+}
+.drop-line.upright { width: 2px; }
+.ghost {
+  position: fixed !important;
+  z-index: 45;
+  margin: 0;
+  pointer-events: none;
+  background-color: var(--raised) !important;
+  border-radius: 10px;
+  box-shadow: var(--lift);
+  rotate: 1deg;
+  opacity: 0.96;
+}
+.ghost .tools { display: none; }
+/* Only a name, beside the pointer. */
+.ghost.tag { left: 0; top: 0; max-width: 260px; padding: 5px 11px; border-radius: 8px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; rotate: none; }
+.ghost .row { background-color: transparent !important; }
+
+/* Shell. The two window buttons never move, so hiding the sidebar can't shift them. */
+.app {
+  display: flex;
+  height: 100%;
+  /* The width you chose, unless the window is too small for it. */
+  --side: min(var(--side-w), max(180px, 100vw - 620px));
+}
+.window-tools {
+  position: fixed;
+  z-index: 20;
+  top: 0;
+  left: 14px;
+  height: var(--bar-h);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  -webkit-app-region: no-drag;
+}
+.mac .window-tools { left: 84px; }
+.side-track {
+  position: relative;
+  flex: none;
+  width: var(--side);
+  overflow: hidden;
+  background: var(--side-bg);
+  transition: width var(--slow) var(--ease);
+}
+.app[data-sidebar='closed'] .side-track { width: 0; }
+.side {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--side);
+  display: flex;
+  flex-direction: column;
+  padding: var(--bar-h) 10px 10px;
+  border-right: 1px solid var(--line);
+  /* In step with the track, for when double-clicking the edge resets the width. */
+  transition: width var(--slow) var(--ease);
+}
+.side-drag { position: absolute; inset: 0 0 auto; height: var(--bar-h); -webkit-app-region: drag; }
+.side-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 8px;
+  color: var(--text);
+  transition: background 120ms, color 120ms;
+}
+.side-row > svg { color: var(--text-2); }
+.side-row .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-row .num { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; transition: opacity 120ms; }
+.side-row:hover { background: var(--hover); }
+.side-row.current { background: var(--active); }
+.side-row.target { background: var(--active); box-shadow: inset 0 0 0 1.5px var(--focus); }
+/* The delete button takes the place of the count. That room is always there, so no name gets shorter on hover. */
+.side-lists .num { min-width: 19px; text-align: right; pointer-events: none; }
+.side-row .icon { position: absolute; right: 4px; opacity: 0; visibility: hidden; transition: opacity 120ms, visibility 120ms, background 120ms, color 120ms; }
+.side-row:hover .icon, .side-row .icon:focus-visible { opacity: 1; visibility: visible; }
+.side-row:hover .icon ~ .num, .side-row:has(.icon:focus-visible) .num { opacity: 0; }
+.side-row.renaming { background: var(--field); }
+.side-row.new { animation: fade 140ms; }
+.side-row .rename { flex: 1; width: 0; box-shadow: none; background: none; field-sizing: fixed; }
+.side-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  margin-top: 18px;
+  padding: 0 4px 0 9px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 510;
+}
+.side-lists { position: relative; flex: 1; overflow-y: auto; margin: 2px -10px 8px; padding: 0 10px; scrollbar-width: none; }
+.side-foot { border-top: 1px solid var(--line); padding-top: 8px; }
+.side-foot .side-row { color: var(--text-2); }
+.side-foot .side-row.current { color: var(--text); }
+
+.workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar {
+  container: bar / inline-size;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--bar-h);
+  padding: 0 16px 0 24px;
+  border-bottom: 1px solid var(--line);
+  transition: padding-left var(--slow) var(--ease);
+  -webkit-app-region: drag;
+}
+.app[data-sidebar='closed'] .topbar { padding-left: 88px; }
+.mac .app[data-sidebar='closed'] .topbar { padding-left: 158px; }
+.topbar > *, .topbar .slot > * { -webkit-app-region: no-drag; }
+.topbar .slot { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.topbar .slot h1 { margin-right: 6px; }
+.topbar .slot button, .topbar .switch { animation: fade 160ms; }
+.topbar h1, .topbar .rename { font-size: 16px; font-weight: 620; letter-spacing: -0.01em; line-height: 24px; }
+.topbar h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share { flex: none; color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.topbar .space { flex: 1; align-self: stretch; -webkit-app-region: drag; }
+
+.switch { position: relative; display: flex; padding: 3px; border-radius: 9px; background: var(--field); }
+.switch button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 11px;
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 510;
+  transition: color 140ms;
+}
+.switch button:hover, .switch button.on { color: var(--text); }
+.switch .thumb {
+  position: absolute;
+  top: 3px;
+  height: 26px;
+  border-radius: 6px;
+  background: var(--active);
+  transition: left 220ms var(--ease), width 220ms var(--ease);
+}
+
+/* What the colors mean. Each is a small bar, half done in the Gantt. */
+.color-key { display: flex; gap: 14px; margin: 0 14px 0 0; padding: 0; list-style: none; color: var(--text-2); font-size: 12px; white-space: nowrap; animation: fade 160ms; }
+.color-key li { display: flex; align-items: center; gap: 6px; }
+.color-key li::before { content: ''; width: 16px; height: 8px; border-radius: 3px; background: linear-gradient(90deg, var(--key) 50%, transparent 0) color-mix(in srgb, var(--key) 52%, var(--bg)); }
+.color-key.plain li::before { background-image: none; }
+.color-key .upcoming { --key: var(--idle); }
+.color-key .active { --key: var(--go); }
+.color-key .waiting { --key: var(--wait); }
+.color-key .overdue { --key: var(--late); }
+@container bar (max-width: 780px) { .color-key { display: none; } }
+
+/* Two screens share one place for a moment: the new one fades in over the old one. */
+.stage { flex: 1; min-height: 0; display: grid; grid-template: 100% / minmax(0, 1fr) auto; isolation: isolate; }
+.view { grid-area: 1 / 1; min-width: 0; position: relative; background: var(--bg); animation: fade 200ms ease-in-out; }
+.view[inert] { isolation: isolate; }
+.alert { display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 24px; background: color-mix(in srgb, var(--late) 16%, var(--bg)); font-size: 13px; }
+.alert span { flex: 1; }
+
+/* The task panel pushes the view aside instead of covering it. */
+.panel-track {
+  position: relative;
+  flex: none;
+  width: 0;
+  overflow: hidden;
+  background: var(--bg);
+  transition: width var(--slow) var(--ease);
+}
+.is-resizing-x :is(.side-track, .side, .side-edge, .panel-track) { transition: none; }
+/* Both edges you can pull. A line shows where. */
+.side-edge, .panel-edge { cursor: col-resize; }
+.side-edge { position: fixed; z-index: 19; inset: 0 auto 0 calc(var(--side) - 5px); width: 10px; transition: left var(--slow) var(--ease); -webkit-app-region: no-drag; }
+.app[data-sidebar='closed'] .side-edge { display: none; }
+.side-edge::after, .panel-edge::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+  background: var(--focus);
+  opacity: 0;
+  transition: opacity 160ms;
+}
+.side-edge:is(:hover, :active)::after, .panel-edge:is(:hover, :active)::after { opacity: 1; }
+
+/* Search and quick add */
+dialog.palette { margin-top: 15vh; padding: 0; width: min(560px, calc(100vw - 48px)); overflow: hidden; }
+.palette-field { display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 18px; color: var(--text-3); }
+.palette-field input { flex: 1; min-width: 0; font-size: 16px; color: var(--text); user-select: text; }
+.palette-field .end { font-size: 12.5px; }
+.palette-results { border-top: 1px solid var(--line); padding: 6px; max-height: 380px; overflow-y: auto; }
+.palette-results .menu-item { height: 34px; padding: 0 12px; font-size: 14px; }
+.palette-results .menu-item:hover { background: none; }
+.palette-results .menu-item.at { background: var(--active); }
+.palette-results .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-results .end { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette-results p { margin: 0; padding: 14px; text-align: center; }
+
+/* Settings */
+.settings { width: 236px; }
+.settings .options { display: flex; gap: 2px; margin-bottom: 4px; padding: 3px; border-radius: 8px; background: var(--field); }
+.settings .options button { flex: 1; height: 26px; border-radius: 6px; font-size: 13px; text-align: center; color: var(--text-2); transition: background 140ms, color 140ms; }
+.settings .options button:hover { color: var(--text); }
+.settings .options button.on { background: var(--active); color: var(--text); }
+.setting { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 5px 0 7px; font-size: 13px; }
+.toggle { width: 34px; height: 20px; padding: 2px; border-radius: 10px; background: var(--line-strong); transition: background 160ms; }
+.toggle i { display: block; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px #0004; transition: transform 160ms var(--ease); }
+.toggle.on { background: var(--text-2); }
+.toggle.on i { transform: translateX(14px); }
+
+/* Only if the library can't be read */
+.trouble { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; -webkit-app-region: drag; animation: fade 240ms; }
+.trouble h1 { font-size: 30px; line-height: 36px; font-weight: 680; letter-spacing: -0.025em; }
+.trouble p { color: var(--text-2); margin-bottom: 22px; max-width: 420px; text-align: center; }
+.trouble .btn { width: 250px; height: 36px; font-size: 14px; -webkit-app-region: no-drag; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}

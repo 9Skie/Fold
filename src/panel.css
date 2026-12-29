@@ -1,0 +1,175 @@
+.stage { container-type: inline-size; }
+/* In a small window it leaves room for the page, but not less than its narrowest for itself. */
+.panel-track { --w: min(var(--panel), max(380px, 100cqw - 280px)); --page: var(--w); }
+.panel-track.full { --page: 100cqw; }
+.panel-track[data-size='open'] { width: var(--w); }
+.panel-track[data-size='wide'] { width: 100cqw; }
+.panel-edge { position: absolute; z-index: 5; inset: 0 auto 0 0; width: 9px; }
+.panel-edge::after { left: 0; }
+/* Not while it only slides past under the pointer. */
+.panel-edge:hover:not(:active)::after { transition-delay: 100ms; }
+
+/* A task, solid, so the next one can fade in over it. */
+.sheet {
+  position: absolute;
+  inset: 0 auto 0 0;
+  /* Fixed while sliding, so the text inside never rewraps. */
+  width: max(100%, var(--w));
+  background: var(--bg);
+  animation: fade 160ms;
+}
+/* Over another task it comes up quicker, so the two aren't read through each other. */
+.sheet + .sheet { animation-timing-function: var(--ease); }
+.full[data-size='closed'] > .sheet { width: 100cqw; }
+.panel {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+  transition: border-color var(--slow);
+}
+.panel::after {
+  content: 'Drop to add to the note';
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1.5px dashed var(--focus);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  color: var(--text-2);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 140ms, visibility 140ms;
+}
+.panel.dropping::after { opacity: 1; visibility: visible; }
+.panel-bar { flex: none; display: flex; align-items: center; gap: 2px; height: 46px; padding: 0 12px 0 22px; }
+.crumbs { flex: 1; min-width: 0; display: flex; align-items: center; color: var(--text-3); font-size: 12.5px; }
+.crumbs > * { min-width: 0; flex: 0 1 auto; }
+.crumbs span { display: flex; align-items: center; }
+.crumbs .location { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.crumbs svg { margin: 0 1px; opacity: 0.7; }
+.crumbs button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 5px; padding: 2px 5px; margin-left: -5px; min-width: 0; transition: color 120ms, background 120ms; }
+.crumbs span button { margin-left: 0; }
+.crumbs button:hover { color: var(--text); background: var(--hover); }
+.panel-scroll { flex: 1; overflow-y: auto; scrollbar-gutter: stable; }
+/* On the way there the text is already wider than the panel. After that, a very wide formula can be scrolled to. */
+.full .panel-scroll { animation: widen var(--slow); }
+@keyframes widen { from, to { overflow-x: hidden; } }
+.panel-doc { min-height: 100%; max-width: 760px; margin: 0 auto; padding: 6px 14px 20px 24px; display: flex; flex-direction: column; transition: translate var(--slow) var(--ease); }
+.full .panel-doc { min-height: calc(100% - 20px); translate: 0 20px; }
+.full .panel { border-left-color: transparent; }
+/* What wraps takes its final width at once: the page less its border, scrollbar and margins. So it wraps once, not on every frame. */
+.panel-title, .chips, .note .cm-editor { --column: calc(min(760px, var(--page) - 11px) - 38px); width: var(--column); }
+
+.panel-title { display: flex; align-items: flex-start; gap: 12px; }
+.panel-title .check { width: 20px; height: 20px; border-radius: 6px; margin-top: 5px; }
+.panel-title .check svg { width: 12px; height: 12px; }
+.panel-name {
+  flex: 1;
+  min-width: 0;
+  field-sizing: content;
+  resize: none;
+  font-size: 21px;
+  line-height: 30px;
+  font-weight: 640;
+  letter-spacing: -0.017em;
+  user-select: text;
+  overflow: hidden;
+}
+
+.progress { display: flex; align-items: center; gap: 12px; height: 28px; margin-top: 8px; color: var(--text-3); font-size: 12.5px; }
+.progress span { width: 36px; text-align: right; }
+/* Clipped, with room for the knob's shadow: the strip that carries the knob reaches far past the end. */
+.bar { position: relative; flex: 1; height: 20px; overflow: clip; overflow-clip-margin: 6px; }
+.bar input {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: linear-gradient(var(--text-2), var(--text-2)) 0 50% / var(--at) 4px no-repeat, linear-gradient(var(--active), var(--active)) 0 50% / 100% 4px no-repeat;
+  border-radius: 4px;
+  transition: background-size 180ms var(--ease);
+}
+/* The real knob can only jump. It stays there to be grabbed, and this one glides over it. */
+.bar input::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; opacity: 0; }
+.bar i { position: absolute; inset: 0 14px 0 0; translate: var(--at); pointer-events: none; transition: translate 180ms var(--ease); }
+.bar i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--solid);
+  box-shadow: 0 1px 3px #0006;
+  scale: 0;
+  transition: scale 140ms var(--ease);
+}
+.bar input:is(:not(:disabled):hover, :active, :focus-visible) + i::after { scale: 1; }
+.bar.held :is(input, i) { transition: none; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 2px; margin: 6px 0 0 -7px; width: calc(var(--column) + 21px); }
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 7px;
+  color: var(--text-3);
+  font-size: 13px;
+  transition: background 120ms, color 120ms;
+}
+.chip.set { color: var(--text); }
+.chip:hover, .chip[aria-expanded='true'] { background: var(--hover); color: var(--text); }
+
+/* Always there, so the last one can fade out of it. */
+.subs:has(> :not(.going)) { margin-top: 10px; }
+.sub { display: flex; align-items: center; gap: 10px; min-height: 32px; border-radius: 8px; color: var(--text-3); font-size: 12.5px; }
+.sub .name { flex: 1; min-width: 0; color: var(--text); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: stretch; }
+.sub .name:hover { text-decoration: underline; text-decoration-color: var(--text-3); text-underline-offset: 3px; }
+.sub.add, .sub.add:hover, .sub.add:focus-within { height: 32px; padding: 0; background: none; box-shadow: none; }
+.sub.add input { flex: 1; min-width: 0; font-size: 14px; color: var(--text); user-select: text; }
+.sub.finished { transition: color 120ms; }
+.sub.finished:not(:disabled):hover { color: var(--text); }
+.sub.finished svg { margin: 0 1px; transition: rotate 160ms var(--ease); }
+.sub.finished[aria-expanded='true'] svg { rotate: 90deg; }
+.sub.finished:disabled svg { visibility: hidden; }
+.sub.done .name { color: var(--text-3); text-decoration: line-through; }
+
+.menu.narrow { min-width: 148px; }
+/* What slides stays inside the popover, up to its padding. */
+.deps { display: flow-root; width: 270px; overflow: clip; overflow-clip-margin: 6px; }
+.dep { display: flex; align-items: center; gap: 9px; height: 30px; padding-left: 9px; font-size: 13px; }
+.dep svg { color: var(--text-3); }
+.dep .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.find { width: 100%; height: 32px; padding: 0 9px; font-size: 13px; user-select: text; }
+.dep + .find { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 4px; }
+.found { max-height: 216px; overflow-y: auto; border-top: 1px solid var(--line); margin: 4px -6px -6px; padding: 6px; }
+.found .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.found .end { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.found p { color: var(--text-3); font-size: 13px; padding: 6px 9px; }
+.places { max-height: 340px; overflow-y: auto; margin: -6px; padding: 6px; }
+.places-list { color: var(--text-3); font-size: 12px; padding: 9px 9px 3px; }
+
+.picker { width: 246px; padding: 4px 4px 2px; }
+.picker-head { display: flex; align-items: center; padding: 0 0 6px 7px; }
+.picker-head strong { flex: 1; font-size: 13.5px; font-weight: 600; }
+.picker-grid { display: grid; grid-template-columns: repeat(7, 34px); row-gap: 2px; font-size: 13px; }
+.picker-grid small { display: grid; place-items: center; height: 24px; color: var(--text-3); font-size: 11px; }
+.picker-grid button { height: 32px; text-align: center; border-radius: 8px; font-variant-numeric: tabular-nums; transition: background 120ms, color 120ms; }
+.picker-grid button.dim { color: var(--text-3); }
+.picker-grid button.today { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.picker-grid button:hover { background: var(--active); }
+.picker-grid button.in { background: var(--active); border-radius: 0; color: var(--text); transition: none; }
+.picker-grid button.from { border-radius: 8px 0 0 8px; }
+.picker-grid button.to { border-radius: 0 8px 8px 0; }
+.picker-grid button.from.to { border-radius: 8px; }
+.picker-grid button.from, .picker-grid button.to { background: var(--solid); color: var(--on-solid); font-weight: 600; }
+.picker-foot { display: flex; align-items: center; margin: 8px 0 0; padding-top: 6px; border-top: 1px solid var(--line); }
+.picker-foot .btn { height: 28px; padding: 0 8px; }
+.picker-foot .btn + .btn { margin-left: auto; }

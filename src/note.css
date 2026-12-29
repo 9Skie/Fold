@@ -1,0 +1,59 @@
+.note { flex: 1; min-height: 260px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); cursor: text; user-select: text; font-size: 15px; line-height: 1.62; overflow-wrap: anywhere; }
+.note .cm-editor { outline: none; }
+.note .cm-scroller { font: inherit; line-height: inherit; overflow: visible; }
+.note .cm-content { padding: 0; caret-color: transparent; }
+.note .cm-line { padding: 0; }
+.note .cm-cursor { border-left: 1.6px solid var(--text); margin-left: -0.8px; }
+.note .cm-editor .cm-selectionBackground, .note .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground { background: #8f8f9a4d; }
+.note .cm-line ::selection, .note .cm-line::selection { background: transparent !important; }
+.note .cm-placeholder { color: var(--text-3); }
+.note .md-punctuation, .note .md-bullet { color: var(--text-3); font-weight: 400; }
+.note .md-heading { font-weight: 640; letter-spacing: -0.014em; line-height: 1.35; padding: 0.55em 0 0.15em; }
+.note .cm-line.md-heading:first-child { padding-top: 0; }
+.note .md-h1 { font-size: 1.5em; }
+.note .md-h2 { font-size: 1.26em; }
+.note .md-h3 { font-size: 1.1em; }
+.note strong { font-weight: 650; }
+.note .md-quote { border-left: 2.5px solid var(--line-strong); padding-left: 14px; color: var(--text-2); }
+.note .md-checked { color: var(--text-3); text-decoration: line-through; }
+.note code, .note .md-fence, .note .md-table-source, .note .md-formula-source { font: 0.88em/1.65 ui-monospace, 'SF Mono', Menlo, monospace; }
+.note code { background: var(--field); border-radius: 4px; padding: 0.12em 0.3em; }
+.note .md-fence { background: var(--field); padding: 0 14px; }
+.note .md-edge { font-size: 1px; line-height: 9px; }
+.note .cm-line:not(.md-fence) + .md-fence, .note .md-fence:first-child { border-radius: 9px 9px 0 0; }
+.note .md-fence:has(+ .cm-line:not(.md-fence)), .note .md-fence:last-child { border-radius: 0 0 9px 9px; }
+.note .md-item { padding-left: calc(var(--level) * 1.65em); }
+.note .md-marker { display: inline-block; min-width: 1.65em; margin-left: -1.65em; white-space: pre; }
+.note .md-bullet { color: transparent; background: radial-gradient(circle, var(--text-2) 2.3px, transparent 2.9px) 0.2em 54% / 9px 9px no-repeat; }
+.note .md-math { cursor: text; }
+.note .md-math.block { display: block; overflow-x: auto; padding: 4px 0; }
+.note .md-table { display: block; overflow-x: auto; margin: 6px 0; }
+.note table { border-collapse: collapse; font-size: 0.93em; }
+.note th, .note td { border: 1px solid var(--line-strong); padding: 5px 11px; text-align: left; }
+.note th { font-weight: 600; background: var(--field); }
+.note hr { display: inline-block; vertical-align: middle; width: 100%; border: 0; border-top: 1px solid var(--line-strong); }
+.note a, .note .note-file { color: var(--text); text-decoration: underline; text-decoration-color: var(--text-3); text-underline-offset: 3px; cursor: pointer; }
+.note a:hover, .note .note-file:hover { text-decoration-color: var(--text); }
+.note .md-link-source { color: var(--text-2); }
+.note .note-image { display: block; margin: 8px 0; cursor: zoom-in; max-width: 100%; }
+.note .note-under { display: flow-root; }
+.note .note-image img { display: block; max-width: 100%; max-height: 460px; border-radius: 9px; transition: opacity 160ms; }
+.note .note-image img.loading { opacity: 0; }
+/* The editor puts an invisible mark on both sides of these. Each one took a whole blank line. */
+.note .cm-line:has(> :is(.note-image, .md-table, .md-math.block)) { display: flow-root; }
+.note .cm-line:has(> :is(.note-image, .md-table, .md-math.block)) > .cm-widgetBuffer { position: absolute; }
+.note input[type='checkbox'] {
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  vertical-align: -2.5px;
+  border-radius: 4px;
+  border: 1.5px solid var(--text-3);
+  background: center / 10px no-repeat;
+}
+.note input[type='checkbox']:hover { background-color: var(--active); }
+.note input[type='checkbox']:checked {
+  background-color: var(--text-3);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.6 5.3 4 7.6 8.4 2.6'/%3E%3C/svg%3E");
+}

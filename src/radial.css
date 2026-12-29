@@ -1,0 +1,182 @@
+/* White means selected. The list and its columns are light with dark names, so they never look like tasks, which are dark.
+   What is done is a little lighter on a dark slice, and a little darker on a light one. The only color is a task's priority, on its rim. */
+.radial {
+  --rest-0: #38383d;
+  --rest-1: #2e2e32;
+  --rest-2: #29292d;
+  --thin: #47474e;
+  --full: #66666f;
+  --hub: #232326;
+  --list: #b4b4bd;
+  --column: #9696a0;
+  --column-full: #7e7e88;
+  --pick-rest: #f6f6f8;
+  --pick-full: #c9c9d0;
+  --pick-text: #1a1a1c;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  outline: none;
+}
+[data-theme='light'] .radial {
+  --rest-0: #dcdce1;
+  --rest-1: #e5e5e9;
+  --rest-2: #ebebee;
+  --thin: #cacad2;
+  --full: #b4b4bd;
+  --hub: #ffffff;
+  --list: #5a5a64;
+  --column: #71717b;
+  --column-full: #888892;
+  --pick-rest: #232327;
+  --pick-full: #4b4b53;
+  --pick-text: #ffffff;
+}
+.wheel { position: absolute; inset: 0; }
+.ring { fill: color-mix(in srgb, var(--text) 1.3%, transparent); stroke: color-mix(in srgb, var(--text) 4%, transparent); }
+
+.slice { --own: var(--rest-1); --own-full: var(--full); --ink: var(--text); --rest: var(--own); --done: var(--own-full); }
+.slice[data-ring='0'] { --own: var(--rest-0); }
+.slice[data-ring='2'] { --own: var(--rest-2); }
+.slice:is([data-ring='-1'], [data-ring='3']) { --own: var(--thin); }
+.slice[data-kind='column'] { --own: var(--column); --own-full: var(--column-full); --ink: var(--pick-text); }
+.slice:hover {
+  --rest: color-mix(in srgb, var(--text) 9%, var(--own));
+  --done: color-mix(in srgb, var(--text) 9%, var(--own-full));
+}
+.slice[data-ring].selected { --rest: var(--pick-rest); --done: var(--pick-full); --ink: var(--pick-text); }
+/* Hold what you carry still on a thin ring and that level opens. Its light says so first. */
+.radial[data-opens='down'] .slice[data-ring='3'], .radial[data-opens='up'] .slice[data-ring='-1'] { --rest: color-mix(in srgb, var(--text) 28%, var(--own)); }
+.slice .rest { stop-color: var(--rest); transition: stop-color 150ms; }
+.slice .full { stop-color: var(--done); transition: stop-color 150ms; }
+.slice .rim { stop-color: var(--mark); transition: stop-color 150ms; }
+.radial .p1 { --mark: var(--p1); }
+.radial .p2 { --mark: var(--p2); }
+.radial .p3 { --mark: var(--p3); }
+.slice text {
+  fill: var(--ink);
+  font-weight: 510;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+  /* It switches at once, halfway. Fading along with the slice, it would be gray on gray for a moment. */
+  transition: fill 0s 48ms;
+}
+.slice .strong { font-weight: 620; }
+.slice { transition: opacity 200ms; }
+.slice:is(.leaving, .lifted) { opacity: 0.35; }
+/* Where it would go: between two others, or at the outer end of the one that takes it in. */
+.between, .cap { fill: var(--text); stroke: var(--bg); stroke-width: 4; paint-order: stroke; pointer-events: none; opacity: 0; transition: rotate 90ms var(--ease), opacity 90ms; }
+:is(.between, .cap).on, .into > .cap { opacity: 1; }
+/* That bar is all that shows. Nothing under the pointer lights up or says its name. */
+.is-dragging .radial * { pointer-events: none; }
+.is-dragging .radial > .tip { opacity: 0; }
+
+.hub { --own: var(--hub); --ink: var(--text); --ink-2: var(--text-2); }
+.hub[data-kind='list'] { --own: var(--list); }
+.hub[data-kind='column'] { --own: var(--column); }
+.hub:is([data-kind='list'], [data-kind='column'], .selected) { --ink: var(--pick-text); --ink-2: color-mix(in srgb, var(--pick-text) 70%, transparent); }
+.hub.selected { --own: var(--pick-rest); }
+.hub .disc { fill: var(--own); transition: fill 150ms; }
+.hub:not(.selected):hover .disc { fill: color-mix(in srgb, var(--text) 9%, var(--own)); }
+.hub .rim { fill: none; stroke: var(--mark); pointer-events: none; }
+.hub text { text-anchor: middle; dominant-baseline: central; pointer-events: none; transition: fill 0s 48ms, opacity 0s 48ms; }
+.hub .name { fill: var(--ink); font-weight: 620; }
+.hub .share { fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+/* It fades away on its own, outside of the wheel, so it brings its own colors. */
+.map { --outside: #43434a; --inside: #94949e; position: absolute; top: 14px; left: 14px; width: 84px; height: 84px; border-radius: 50%; animation: rise 200ms var(--ease); }
+.map svg { display: block; transition: scale 150ms var(--ease); }
+.map:hover svg { scale: 1.07; }
+.map path, .map circle { fill: var(--outside); stroke: var(--outside); stroke-linejoin: round; transition: fill 150ms, stroke 150ms; }
+.map circle { stroke: none; }
+.map .back { fill: color-mix(in srgb, var(--text) 3.5%, transparent); }
+.map .inside { fill: var(--inside); stroke: var(--inside); }
+.map .current { fill: var(--text); stroke: var(--text); }
+[data-theme='light'] .map { --outside: #d3d3d9; --inside: #9696a0; }
+
+/* Concentric with the wheel, in the corner it never fills. It keeps to the wheel's edge, and glides along it. */
+@property --lean { syntax: '<angle>'; inherits: true; initial-value: 45deg; }
+@property --spot { syntax: '<number>'; inherits: true; initial-value: 0; }
+.arc-tools { position: absolute; width: 0; height: 0; transition: --lean var(--slow) var(--ease); }
+.arc-tools > svg { overflow: visible; pointer-events: none; position: absolute; left: 0; bottom: 0; color: var(--line-strong); animation: fade 260ms; }
+.arc-tools > svg path { rotate: calc(var(--lean) - 45deg); }
+/* The button itself never moves or changes size. Only the disc and icon you see do, so the pointer can't fall off. */
+.arc-button {
+  --turn: calc(var(--lean) + var(--spot) * var(--spread));
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 50px;
+  height: 50px;
+  margin: -25px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--text);
+  translate: calc(sin(var(--turn)) * var(--reach)) calc(cos(var(--turn)) * var(--reach) * -1);
+  transition: opacity 180ms, scale 180ms var(--ease);
+  @starting-style { opacity: 0; scale: 0.8; }
+}
+.arc-button[inert] { opacity: 0; scale: 0.8; transition-duration: 130ms; }
+.arc-button::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 13%, var(--bg));
+  box-shadow: 0 0 0 4px var(--bg), 0 4px 14px 4px #0003;
+}
+.arc-button::before, .arc-button > svg { transition: scale 150ms var(--ease), background-color 140ms; }
+.arc-button > svg { position: relative; }
+.arc-button:hover::before { scale: 1.07; background-color: color-mix(in srgb, var(--text) 23%, var(--bg)); }
+.arc-button:hover > svg { scale: 1.07; }
+.arc-button:active::before { scale: 1.02; background-color: color-mix(in srgb, var(--text) 32%, var(--bg)); }
+.arc-button:active > svg { scale: 1.02; }
+.arc-button .fresh { fill: currentColor; stroke: currentColor; }
+.arc-button .ghosted { fill: currentColor; stroke: currentColor; opacity: 0.32; }
+.arc-button .mark { stroke: var(--bg); fill: none; stroke-width: 1.7; stroke-linecap: round; }
+/* Turned with its place on the arc, so one half always faces the wheel and the other faces away from it. */
+.arc-button.levels { width: 58px; height: 58px; margin: -29px; transition: --spot var(--slow) var(--ease); }
+.arc-button.levels:not(:has(button:enabled:hover))::before { scale: 1; background-color: color-mix(in srgb, var(--text) 13%, var(--bg)); }
+.halves { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; rotate: var(--turn); }
+.halves button { position: absolute; left: 0; width: 100%; height: 50%; display: grid; justify-items: center; align-items: end; padding-bottom: 1px; }
+.halves .inner { bottom: 0; rotate: 180deg; }
+.halves svg { fill: currentColor; stroke: currentColor; opacity: 0.72; transition: opacity 140ms, scale 150ms var(--ease); }
+.halves button:hover svg { opacity: 1; scale: 1.12; }
+.halves button:disabled svg { opacity: 0.22; scale: 1; }
+.tip {
+  position: absolute;
+  z-index: 3;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 510;
+  line-height: 18px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--raised);
+  box-shadow: var(--shadow), 0 0 0 0.5px var(--line-strong);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 110ms;
+}
+.tip kbd { font: inherit; color: var(--text-3); margin-left: 5px; }
+.arc-button .tip { right: calc(100% + 5px); }
+/* Centered above it, but never cut off on the left. */
+.arc-button.above .tip { right: auto; left: 50%; bottom: 100%; translate: max(-50%, 8px - var(--half) - sin(var(--turn)) * var(--reach)); }
+.arc-button:not(.levels):hover .tip, .arc-button:focus-visible .tip,
+.levels:has(.outer:enabled:is(:hover, :focus-visible)) .tip.outer, .levels:has(.inner:enabled:is(:hover, :focus-visible)) .tip.inner { opacity: 1; transition-delay: 140ms; }
+/* The one that follows the pointer. A very long name ends after a few lines. */
+.radial > .tip {
+  left: 0;
+  top: 0;
+  max-width: min(320px, 100% - 16px);
+  white-space: normal;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+}
+.radial > .tip.on { opacity: 1; }

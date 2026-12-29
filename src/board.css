@@ -1,0 +1,252 @@
+/* Board */
+.board {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  position: relative;
+  height: 100%;
+  padding: 0 24px;
+  scroll-padding: 0 24px;
+  overflow: auto hidden;
+}
+/* As tall as the board, so that a list getting shorter never cuts off what is still moving up.
+   Not see-through, because columns pass over each other when one moves. */
+.column {
+  flex: none;
+  width: 304px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+/* Above a new column that slides out from under it. */
+.add-column { flex: none; position: relative; z-index: 1; }
+.column-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  position: relative;
+  padding: 6px 12px 0 4px;
+  flex: none;
+}
+.column-head h2, .column-head .rename { font-weight: 600; font-size: 14.5px; }
+.column-head h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.column-head .num { color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+/* In line with the numbers on the cards. The button to delete takes its place. */
+.column-head .share { margin-left: auto; transition: opacity 120ms; }
+.column-head .icon { position: absolute; right: 2px; opacity: 0; transition: opacity 120ms, background 120ms, color 120ms; }
+.column-head:hover .icon, .column.lit .column-head .icon, .column-head .icon:focus-visible { opacity: 1; }
+.column-head:hover:has(.icon) .share, .column.lit .column-head:has(.icon) .share, .column-head:has(.icon:focus-visible) .share { opacity: 0; }
+.adder.column-adder { width: 304px; padding-left: 12px; background: none; margin-top: 7px; }
+.adder.column-adder:hover, .adder.column-adder:focus-within { background: var(--field); }
+.cards {
+  overflow-y: auto;
+  overflow-anchor: none;
+  scroll-padding-bottom: 28px;
+  flex: 1;
+  min-height: 0;
+  margin: 8px -5px 0;
+  padding: 0 5px 28px;
+  scrollbar-width: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.node { position: relative; }
+.cards > .node { background-color: var(--card); border-radius: 10px; flex: none; isolation: isolate; }
+/* Inbox keeps its wider outline. Kanban shows five levels per card. */
+.page .node[data-card]:has(.nested, .sub-adder) { overflow: auto hidden; }
+.page .node[data-card]::-webkit-scrollbar { height: 11px; }
+.page .node[data-card]::-webkit-scrollbar-thumb { background-color: var(--text-3); }
+.page .node[data-card] :is(.nested > .row, .sub-adder) { min-width: calc(198px + var(--depth) * 25px); }
+.card-back { position: absolute; z-index: -1; inset: 0 0 auto; background: inherit; border-radius: inherit; }
+/* What passes its sides on the way must not make the column scroll sideways. */
+.node:has(> .card-back) { overflow-x: clip; }
+/* Held: it rises, and settles again on its way down. */
+:is(.node, .column).lifted { opacity: 0.3; transition: opacity 120ms; }
+:is(.node, .column).landing { opacity: 0; z-index: 1; }
+.is-dragging :is(.node:not([data-card]), [data-card] > .row, .adder, .column-head) { pointer-events: none; }
+.ghost:is(.node, .column) { transition: rotate 140ms var(--ease), box-shadow 140ms, background-color 140ms, opacity 140ms; }
+.ghost.column { height: auto; }
+.ghost.nested { border-radius: 7px; }
+.ghost.node.down { background-color: var(--card) !important; }
+.ghost.column.down { background-color: var(--bg) !important; }
+.ghost.down { rotate: 0deg; box-shadow: none; opacity: 1; transition-duration: 220ms; }
+/* Its text moves in or out on the way when the level changes. */
+.ghost .row > :is(.chev, .check, .body) { transition: translate 220ms var(--ease); }
+.ghost.down .row > :is(.chev, .check, .body) { translate: var(--shift) 0; }
+@starting-style {
+  .ghost:is(.node, .column):not(.down) { rotate: 0deg; box-shadow: none; }
+  .ghost.node:not(.down) { background-color: var(--card-hover) !important; }
+  .ghost.node:not(.down) > .row > .extra { opacity: 0; }
+  .ghost.column:not(.down) { background-color: var(--bg) !important; }
+}
+body > .drop-line { transition-property: top, left, width, opacity; }
+.row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 12px 9px calc(22px + var(--depth) * 25px);
+  border-radius: 10px;
+  transition: background-color 120ms, box-shadow 120ms;
+}
+.row:is(:hover, .lit, .leaving) { background-color: var(--hover); }
+/* Every row fills up as it gets done: the lit part is how far along that one task is, like a bar in the Gantt. */
+.fills > .row {
+  background-image: linear-gradient(var(--lit), var(--lit));
+  background-size: var(--at) 100%;
+  background-repeat: no-repeat;
+  transition: background-color 120ms, box-shadow 120ms, background-size 280ms var(--ease);
+}
+/* Subtasks are boxes of their own inside the card, as far apart as the cards are. Each level starts further in. */
+.fills > .row { --depth: 0; }
+.fills > :is(.nested, .sub-adder) { margin: 6px 0 0 25px; }
+.fills:not(.nested) > :is(.nested, .sub-adder) { margin-right: 6px; }
+.fills:not(.nested) > :is(.nested, .sub-adder):last-child { margin-bottom: 6px; }
+.fills.nested > .row {
+  padding-right: 6px;
+  border-radius: 7px;
+  background-image: linear-gradient(var(--lit), var(--lit)), linear-gradient(var(--field), var(--field));
+  background-size: var(--at) 100%, 100% 100%;
+}
+/* The tucked edge under the fifth row opens another five levels in place. */
+.card-deeper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(100% - 29px);
+  margin-left: 22px;
+  padding: 3px 7px 4px 10px;
+  border-radius: 0 0 7px 7px;
+  background: color-mix(in srgb, var(--field) 60%, transparent);
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 18px;
+  transition: background 120ms, color 120ms;
+}
+.card-deeper svg { transition: translate 160ms var(--ease); }
+.card-deeper:hover svg { translate: 2px 0; }
+/* Rows on their way out go under it. */
+.card-path {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 6px 2px;
+  background: inherit;
+  border-radius: inherit;
+  font-size: 12px;
+  color: var(--text-3);
+}
+.card-path button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  height: 23px;
+  width: 23px;
+  border-radius: 5px;
+  color: var(--text-2);
+  transition: background 120ms, color 120ms;
+}
+.card-path .crumb {
+  display: block;
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 4px;
+}
+.card-path .path-more { background: var(--field); height: 18px; }
+.card-path .crumb, .path-menu .menu-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-path button:hover, .card-deeper:hover, .card-deeper:focus-visible { background: var(--hover); color: var(--text); }
+.path-menu { max-width: min(300px, 80vw); max-height: min(360px, 75vh); overflow-y: auto; }
+/* Checked off, it's full before it goes, with everything in it. */
+.fills:has(> .row.leaving) .row { background-size: 100% 100%; transition-duration: 120ms, 120ms, 150ms; }
+/* Under the slider it follows your hand. */
+.stage:has(.progress input:active) .fills > .row { transition: none; }
+.row.current { background-color: var(--active); }
+.row[data-revealed]:focus {
+  background-color: var(--active);
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+  animation: reveal-focus 320ms ease-in-out;
+}
+@keyframes reveal-focus { from, 30% { outline-color: transparent; } }
+/* Inside the edge, where a card that is still opening can't cut it off. */
+.by-keyboard .node .row:focus-visible { outline-offset: -2px; }
+.ghost > .row.lit { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ghost > .row.lit > .tools { display: flex; }
+.row.into { box-shadow: inset 0 0 0 1.5px var(--focus); background-color: var(--active); }
+.row .check { margin-top: 2px; }
+.nested > .row { padding-top: 7px; padding-bottom: 7px; }
+.row .body { flex: 1; min-width: 0; }
+.row .title { overflow-wrap: anywhere; text-decoration: line-through transparent; transition: color 160ms, text-decoration-color 160ms; }
+.row.done .title { color: var(--text-3); text-decoration-color: currentcolor; }
+.row .check:not(.on) svg { transition: stroke-dashoffset 120ms; }
+.row .when { display: block; color: var(--text-3); font-size: 12px; line-height: 16px; margin-top: 1px; transition: color 120ms; }
+.row .extra { display: flex; align-items: center; gap: 7px; height: 20px; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+/* On a brighter row the small print is brighter too, or it would sink in. */
+:where(.fills.nested) > .row :is(.when, .extra) { color: color-mix(in srgb, var(--text-2) 35%, var(--text-3)); }
+.row:not(.done):is(:hover, .current) .when, .row.current .extra { color: var(--text-2); }
+.row .tools { position: absolute; right: 6px; top: 6px; display: flex; opacity: 0; transition: opacity 120ms; }
+.nested > .row > .tools { top: 5px; }
+.fills.nested > .row > .tools { right: 4px; }
+/* On hover or where the keyboard is, but not left behind after a click. */
+.row:is(:hover, .lit, .by-keyboard :focus-within) .tools { opacity: 1; }
+/* The two buttons take the place of the number, and a long title fades out before it reaches them. */
+.row .extra { transition: opacity 120ms; }
+.row:is(:hover, .lit, .by-keyboard :focus-within) .extra { opacity: 0; }
+.node .row.leaving :is(.tools, .extra), .node.lifted > .row > .tools { opacity: 0; }
+.node.lifted > .row > .extra { opacity: 1; }
+.row:is(:hover, .lit, .by-keyboard :focus-within) .body {
+  mask: linear-gradient(to left, transparent var(--under), #000 calc(var(--under) + 22px)) top / 100% 20px no-repeat, linear-gradient(#000, #000) bottom / 100% calc(100% - 20px) no-repeat;
+}
+.row { --under: 40px; }
+.row:has(.extra) { --under: 6px; }
+.chev {
+  position: absolute;
+  left: calc(3px + var(--depth) * 25px);
+  top: 11px;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  border-radius: 4px;
+}
+.nested > .row > .chev { top: 9px; }
+.chev::before { content: ''; position: absolute; inset: -5px -2px; }
+.chev:hover { color: var(--text); }
+.chev svg { transition: transform 160ms var(--ease); }
+.chev[aria-expanded='false'] svg { transform: rotate(-90deg); }
+.sub-adder { display: flex; align-items: center; gap: 9px; height: 32px; padding: 0 12px 3px calc(22px + var(--depth) * 25px); color: var(--text-3); }
+.fills > .sub-adder { height: 34px; padding: 0 6px 0 22px; border-radius: 7px; background: var(--field); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.sub-adder input { flex: 1; min-width: 0; color: var(--text); user-select: text; }
+/* Simple lists: Inbox, Today, Completed, Trash */
+.page { height: 100%; overflow-y: auto; overflow-anchor: none; padding: 18px 24px 60px; }
+.page-inner { max-width: 680px; margin: 0 auto; }
+.inbox-menu { max-width: min(300px, 80vw); max-height: min(360px, 75vh); overflow-y: auto; }
+.inbox-menu h3, .inbox-menu p { color: var(--text-2); font-size: 12px; padding: 4px 9px; }
+.inbox-menu h3 { font-weight: 550; }
+.inbox-menu svg { flex: none; }
+.inbox-menu span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page .cards { margin: 8px 0 0; padding: 0; overflow: visible; gap: 2px; }
+.page .cards > .node { background-color: transparent; }
+/* Keeps the space above the heading inside, so a group that leaves stays where it was. */
+.page section { display: flow-root; }
+.page .group { color: var(--text-3); font-size: 12.5px; font-weight: 510; margin: 22px 0 4px 22px; }
+.page .row .place { color: var(--text-3); font-size: 12.5px; flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* On hover its end makes room for the button. */
+.row:not(.trash-row) .place { mask: linear-gradient(to left, transparent 22px, #000 44px) right -44px top 0 / calc(100% + 44px) 100% no-repeat; transition: mask-position 120ms; }
+.row:is(:hover, .lit, .by-keyboard :focus-within):not(.leaving) .place { mask-position: right 0 top 0; }
+.empty { color: var(--text-3); text-align: center; padding: 76px 20px; transition: color 140ms; }
+/* The message waits until the last row has gone. */
+.page:has(.going:not(.empty)) .empty { color: transparent; transition: none; }
+
+.trash-row .glyph { width: 16px; height: 20px; display: grid; place-items: center; color: var(--text-3); }
+.trash-row .restore { height: 24px; margin: -2px -4px -2px 0; padding: 0 9px; opacity: 0; }
+.trash-row:is(:hover, .lit) .restore, .trash-row .restore:focus-visible { opacity: 1; }
+

@@ -1,0 +1,372 @@
+.gantt {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  container-type: inline-size;
+  /* The width you chose for the names, unless the view is too small for it. */
+  --rail: min(var(--names), max(160px, 50cqw));
+  /* How far in each level of subtasks sits. A little less when the names are narrow. */
+  --step: min(20px, var(--rail) / 12);
+}
+/* What leaves only fades. Bars and lines are too long to shrink on the way out. */
+.gantt .going { scale: none !important; transition: none !important; }
+/* The dates cover its first rows. */
+.g-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: none; scroll-padding-top: 52px; }
+.g-scroll::-webkit-scrollbar:horizontal { height: 0; }
+.g-canvas { min-height: 100%; display: flex; flex-direction: column; }
+
+.g-head { position: sticky; top: 0; z-index: 4; flex: none; display: flex; height: 52px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.g-corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  width: var(--rail);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  /* A little less at the narrowest, so Month still fits. */
+  padding-left: clamp(12px, var(--rail) - 148px, 16px);
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+}
+.g-corner button { height: 26px; padding: 0 8px; border-radius: 6px; font-size: 13px; color: var(--text-3); transition: color 120ms, background 120ms; }
+.g-corner button:hover { color: var(--text); }
+.g-corner button[aria-pressed='true'] { color: var(--text); background: var(--active); }
+.g-dates { position: relative; flex: 1; }
+.g-month { position: absolute; top: 0; height: 26px; line-height: 30px; font-size: 12.5px; font-weight: 600; }
+.g-month span { position: sticky; left: calc(var(--rail) + 12px); padding: 0 12px; white-space: nowrap; }
+.g-date { position: absolute; top: 26px; height: 25px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.g-date.by-day { text-align: center; }
+.g-date.by-week, .g-date.by-month { padding-left: 6px; }
+.g-date span { display: inline-block; height: 18px; line-height: 18px; padding: 0 5px; border-radius: 6px; }
+.g-date i { font-style: normal; color: var(--text-3); font-size: 11px; }
+.g-date .off { color: var(--text-3); }
+.g-date .now { background: var(--solid); color: var(--on-solid); font-weight: 600; }
+.g-date .now i { color: inherit; opacity: 0.65; }
+
+/* At least as tall as its rows, or the dates would scroll away with the first ones. */
+.g-body { flex: 1 0 auto; display: flex; }
+.g-rail { position: sticky; left: 0; z-index: 3; flex: none; width: var(--rail); background: var(--bg); border-right: 1px solid var(--line); }
+/* Same as the sidebar's edge. It stays within the empty end of the names, so it takes no clicks from them or the bars. */
+.g-edge { position: absolute; z-index: 4; top: 0; bottom: 0; left: calc(var(--rail) - 6px); width: 8px; cursor: col-resize; }
+.g-edge::after { content: ''; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; background: var(--focus); opacity: 0; transition: opacity 160ms; }
+.g-edge:is(:hover, :active)::after { opacity: 1; }
+:is(.is-dragging, .is-resizing-x) :is(.g-edge, .g-grip):not(:active) { pointer-events: none; }
+.g-strip { position: absolute; left: 0; right: 0; top: 0; height: 36px; background: var(--hover); opacity: 0; pointer-events: none; transition: opacity 100ms; }
+.g-rail .g-strip { z-index: 1; }
+/* Names cover what is behind them, so rows can pass over each other. */
+.g-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 8px 0 calc(24px + var(--depth, 0) * var(--step));
+  background: var(--bg);
+}
+.g-name.current { background: linear-gradient(var(--active), var(--active)) var(--bg); }
+.g-name .title, .g-name h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.g-name.group h2 { flex: 0 1 auto; }
+/* The name comes first. When both don't fit, the last word of the number wraps out of sight, then all of it makes way for the delete button. */
+.g-name .num { flex: 0 1000 auto; min-width: min-content; height: 20px; overflow: hidden; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.g-name .num::before { content: '\200b'; }
+.g-name:hover .num { min-width: calc-size(min-content, size - 33px); }
+.g-name h2, .g-name.group .rename { font-weight: 600; font-size: 13.5px; }
+/* Columns are divided by a line, here and across the days. It takes no room, so the name stays in the middle of its row. */
+.g-name.group:not([style*='top: 0px'])::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line-strong); }
+.g-rule { position: absolute; left: 0; right: 0; height: 1px; background: var(--line-strong); pointer-events: none; }
+.g-name.done .title { color: var(--text-3); text-decoration: line-through; }
+.g-name .chev { top: 10px; left: calc(5px + var(--depth, 0) * var(--step)); }
+.g-name > :is(.icon, .tools) { display: none; margin-left: auto; }
+.g-name:hover > .icon, .g-name > .icon:focus-visible { display: grid; }
+/* On hover or where the keyboard is, like on a card. */
+.g-name:is(:hover, .by-keyboard :focus-within) > .tools { display: flex; }
+.g-name .unnamed { color: var(--text-3); }
+/* "Add task" lines up with the tasks below it, "Add subtask" with the subtasks, "Add column" with the columns. */
+.g-name.add { padding: 0; }
+.g-name.field { color: var(--text-3); cursor: text; }
+.g-name.field input { flex: 1; min-width: 0; color: var(--text); user-select: text; }
+.g-name .adder, .g-name .adder:hover, .g-name .adder:focus-within { flex: 1; height: 36px; padding: 0 8px 0 24px; background: none; box-shadow: none; transition: color 120ms; }
+.g-name .adder:hover { color: var(--text-2); }
+.g-name.group .adder { gap: 3px; padding: 0 8px 0 5px; font-size: 13.5px; }
+.g-name.group .adder svg { margin: 0 0.5px; }
+
+/* What you hold is on its way. */
+:is(.g-name, .loose).lifted { opacity: 0.35; }
+:is(.g-name, .loose).landing { opacity: 0; z-index: 1; }
+.is-dragging :is(.g-name, .loose) { pointer-events: none; }
+/* The column it belongs to, and where it goes: inside this one, or on top of this column. */
+.g-name.group[data-lit] { background: linear-gradient(var(--active), var(--active)) var(--bg); }
+:is(.g-name, .loose).into::after {
+  content: '';
+  position: absolute;
+  inset: 1px 4px;
+  border-radius: 8px;
+  background: var(--active);
+  box-shadow: inset 0 0 0 1.5px var(--focus);
+}
+.loose.into::after { inset: 0; border-radius: inherit; }
+/* A copy follows the pointer, from the checkbox on. It lands wherever that will be. */
+.ghost:is(.g-name, .loose) {
+  width: max-content !important;
+  max-width: 300px;
+  margin-left: calc(var(--in) - 8px);
+  padding: 0 12px 0 8px;
+  transition: rotate 140ms var(--ease), box-shadow 140ms;
+}
+.ghost:is(.g-name, .loose) .chev { display: none; }
+.ghost.down:is(.g-name, .loose) {
+  margin-left: calc(var(--in) - 8px + var(--shift));
+  background-color: transparent !important;
+  transition: rotate 220ms var(--ease), box-shadow 220ms, background-color 220ms, margin-left 220ms var(--ease);
+}
+@starting-style {
+  .ghost:is(.g-name, .loose):not(.down) { rotate: 0deg; box-shadow: none; }
+}
+
+.g-track {
+  position: relative;
+  flex: 1;
+  isolation: isolate;
+  background: linear-gradient(90deg, transparent calc(500% / 7), color-mix(in srgb, var(--text) calc(2.6% * var(--weekend)), transparent) 0) var(--offset) 0 / var(--week) 100%;
+}
+.g-line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); pointer-events: none; }
+.g-line.now { width: 1.5px; margin-left: -0.75px; background: var(--text-2); }
+/* The column that what you hold belongs to, across the days. */
+.g-lit { position: absolute; left: 0; right: 0; height: 36px; background: var(--active); pointer-events: none; animation: fade 120ms; }
+/* Where a click would put the new task. */
+.g-cell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px dashed var(--focus);
+  background: var(--hover);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms, transform 90ms var(--ease);
+}
+.g-cell.on { opacity: 1; }
+.is-resizing-x .g-cell { opacity: 0; transition: none; }
+
+/* Registered, so a bar can change from one color to another. */
+@property --tone { syntax: '<color>'; inherits: false; initial-value: gray; }
+/* Rows and bars slide with the shared motion (240 ms). Widths and lines keep the same pace, so everything moves as one. */
+.g-bar {
+  --tone: var(--idle);
+  position: absolute;
+  height: 22px;
+  border-radius: 6px;
+  /* The lit part is how far along it is. */
+  background: linear-gradient(var(--tone), var(--tone)) 0 / var(--at, 0%) 100% no-repeat color-mix(in srgb, var(--tone) 52%, var(--bg));
+  transition: width 240ms var(--ease), --tone 160ms, background-size 280ms var(--ease), opacity 160ms, box-shadow 120ms;
+}
+.g-bar.active { --tone: var(--go); }
+.g-bar.waiting { --tone: var(--wait); }
+.g-bar.overdue { --tone: var(--late); }
+/* These follow the pointer or the scale exactly. */
+.g-bar.live, .zooming .g-bar { transition-duration: 0s, 160ms, 280ms, 160ms, 120ms; }
+.g-bar:hover, .g-bar.live { z-index: 1; }
+.g-bar.current { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3px var(--text-2); }
+.g-bar.target { box-shadow: 0 0 0 1.5px var(--bg), 0 0 0 3.5px var(--text); }
+.g-bar:is(.leaving, .lifted) { opacity: 0.35; }
+.edge { position: absolute; top: 0; bottom: 0; width: min(9px, 30%); cursor: ew-resize; }
+.edge.left { left: 0; }
+.edge.right { right: 0; }
+.edge::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 3.5px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--text);
+  opacity: 0;
+  transition: opacity 110ms;
+}
+.g-bar:hover .edge::after { opacity: 0.5; }
+.dot {
+  position: absolute;
+  right: -19px;
+  top: 0;
+  width: 20px;
+  height: 22px;
+  opacity: 0;
+  transition: opacity 110ms;
+  cursor: crosshair;
+}
+.dot::after { content: ''; position: absolute; left: 5px; top: 4px; border: 2px solid var(--text-2); background: var(--bg); transition: scale 110ms; }
+.dot:hover::after { border-color: var(--text); }
+.g-bar:hover .dot { opacity: 1; }
+.is-dragging .dot, .is-resizing-x .dot, .is-resizing-x .edge::after { opacity: 0 !important; }
+/* Its dates, beside the bar you hold. */
+.g-tip {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 0;
+  height: 22px;
+  line-height: 22px;
+  white-space: nowrap;
+  padding: 0 7px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 6px;
+  background: var(--raised);
+  box-shadow: 0 0 0 0.5px var(--line-strong);
+}
+.g-tip.before { left: auto; right: calc(100% + 8px); }
+.g-tip.inside { left: auto; right: 8px; }
+/* A new task is named right inside its bar, as in the Calendar. The bar stays as long as its days, whatever you type. */
+.g-field { position: absolute; top: 0; container-type: inline-size; animation: fade 120ms; }
+.g-field .rename { display: block; width: 100%; min-width: 0; height: 22px; padding: 0 min(7px, 10%); font-size: 12px; background: none; box-shadow: none; field-sizing: fixed; }
+.g-field .rename::placeholder { color: color-mix(in srgb, var(--text) 62%, transparent); }
+/* What doesn't fit is only in its row: first "New task", then every letter. */
+@container (width < 66px) { .g-field .rename::placeholder { color: transparent; } }
+@container (width < 24px) { .g-field .rename { color: transparent; caret-color: var(--text); } }
+/* Drawn day by day. It is already under the pointer, so there is nothing to fade in. */
+.g-bar.drafted { z-index: 3; box-shadow: 0 0 0 1.5px var(--focus); transition: left 90ms var(--ease), width 90ms var(--ease), --tone 160ms; }
+.g-bar.drafted:not(.going) { opacity: 1 !important; translate: none !important; }
+
+.g-arrows { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.g-arrow path { fill: none; stroke-linecap: round; stroke-linejoin: round; transition: d 240ms var(--ease), stroke 110ms; }
+.g-arrows.live path, .zooming .g-arrow path { transition: none; }
+.g-arrow.going * { pointer-events: none; }
+.g-arrow .line { stroke: var(--text-3); stroke-width: 1.3; }
+.g-arrow .hit { stroke: transparent; stroke-width: 13; pointer-events: stroke; }
+.g-arrow.near .line { stroke: var(--text); }
+/* Removes the line it sits on. It lies between two rows, in front of the bars. */
+.g-cut {
+  position: absolute;
+  z-index: 2;
+  margin: -7px;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 26%, var(--bg));
+  opacity: 0;
+  scale: 0.7;
+  pointer-events: none;
+  transition: opacity 110ms, scale 140ms var(--ease), background 110ms;
+}
+/* Easier to hit than it looks. */
+.g-cut::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
+.g-cut.near { opacity: 1; scale: 1; pointer-events: auto; }
+.g-cut:hover { color: #fff; background: var(--late); }
+/* The dot makes a link and the X takes one away. They are the same size. */
+.dot::after, .g-cut { box-sizing: border-box; width: 14px; height: 14px; border-radius: 50%; }
+.dot:hover::after, .g-cut:hover { scale: 1.2; }
+:is(.is-dragging, .is-resizing-x) .g-cut { opacity: 0; pointer-events: none; }
+.g-arrows.wire { z-index: 3; }
+.wire .line { stroke: var(--text); stroke-width: 1.5; }
+.wire circle { fill: var(--text); }
+.g-hint {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 6;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  border-radius: 9px;
+  background: var(--raised);
+  box-shadow: var(--shadow), 0 0 0 0.5px var(--line-strong);
+  pointer-events: none;
+  animation: fade 140ms;
+}
+.g-today {
+  position: absolute;
+  z-index: 5;
+  top: 62px;
+  height: 27px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  font-weight: 510;
+  border-radius: 14px;
+  background: var(--raised);
+  box-shadow: var(--shadow), 0 0 0 0.5px var(--line-strong);
+  transition: background 120ms;
+  animation: fade 160ms;
+}
+.g-today:hover { background: color-mix(in srgb, var(--text) 10%, var(--raised)); }
+.g-today.left { left: calc(var(--rail) + 12px); padding-left: 5px; }
+.g-today.right { right: 16px; padding-right: 5px; }
+
+/* Its upper edge can be pulled like the sidebar's. */
+.g-grip { position: relative; z-index: 6; flex: none; height: 1px; background: var(--line-strong); }
+.g-grip::before { content: ''; position: absolute; inset: -5px 0; cursor: row-resize; }
+.g-grip::after { content: ''; position: absolute; inset: 0 0 -1px; background: var(--focus); opacity: 0; transition: opacity 160ms; pointer-events: none; }
+.g-grip:is(:hover, :active)::after { opacity: 1; }
+/* It slides like the sidebar. Clipped, so nothing can scroll the header out of it. */
+.g-tray {
+  --tray: var(--bg);
+  --strip: var(--side-bg);
+  position: relative;
+  z-index: 5;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  background: var(--tray);
+  transition: height var(--slow) var(--ease), background-color 120ms;
+}
+.g-tray.target { --tray: color-mix(in srgb, var(--text) 8%, var(--bg)); --strip: color-mix(in srgb, var(--text) 10%, var(--side-bg)); }
+.is-resizing-y .g-tray { transition: none; }
+.g-tray > header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 16px 0 24px;
+  background: var(--strip);
+  border-bottom: 1px solid var(--line-strong);
+  transition: background-color 120ms;
+}
+.g-tray h2 { font-size: 14.5px; font-weight: 600; }
+.g-tray .num { margin-left: 4px; color: var(--text-3); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+/* Like a table, with a line between two columns and one under each row of them. The first and the last one are cut off. */
+.g-loose {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 0 0 -1px -1px;
+  overflow-y: auto;
+  scroll-padding: 35px 0 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(204px, 1fr));
+}
+.g-loose > div { min-width: 0; padding: 1px 8px 12px 16px; border: solid var(--line-strong); border-width: 0 0 1px 1px; }
+/* The name of a column stays while you scroll through its tasks. A pixel away from the lines, or it would blur them. */
+.g-loose h3 {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  margin: 0 -7px 0 -15px;
+  padding: 9px 15px 4px 23px;
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--tray);
+  transition: background-color 120ms;
+}
+/* It starts a little further left, so the arrow has room and the checkbox still lines up with the column's name. */
+.loose { position: relative; display: flex; align-items: center; gap: 9px; height: 28px; margin-left: -12px; padding: 0 8px 0 calc(20px + var(--depth) * 18px); border-radius: 7px; font-size: 13px; background: var(--tray); transition: background-color 120ms, opacity 120ms; }
+.loose .check { width: 14px; height: 14px; border-radius: 4px; }
+.loose .chev { top: 6px; left: calc(2px + var(--depth) * 18px); }
+.loose .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loose:hover { background-image: linear-gradient(var(--hover), var(--hover)); }
+.loose.current { background-image: linear-gradient(var(--active), var(--active)); }
+.loose.done .title { color: var(--text-3); text-decoration: line-through; }
+.g-ghost { left: 0; top: 0; padding: 0 11px; font-size: 13px; line-height: 28px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 120ms; animation: fade 120ms; }

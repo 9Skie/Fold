@@ -1,0 +1,39 @@
+# Local builds, dependencies and reports
+node_modules/
+dist/
+out/
+release/
+.fold-build-*/
+*.app/
+*.dmg
+*.exe
+test-results/
+playwright-report/
+coverage/
+*.log
+.DS_Store
+.cache/
+.local/
+*.tsbuildinfo
+
+# Local settings and signing credentials
+.env
+.env.*
+!.env.example
+.npmrc
+*.p12
+*.pfx
+*.key
+*.pem
+
+# Fold libraries and exports
+Fold.json
+Fold.json.*.tmp
+Fold-[0-9][0-9][0-9][0-9]-*.json
+Fold.session.sqlite*
+Attachments/
+Backups/
+Recovery-*/
+Fold [0-9][0-9][0-9][0-9]-*/
+.fold-export-*/
+.fold-purge/

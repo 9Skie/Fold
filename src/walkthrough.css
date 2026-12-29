@@ -1,0 +1,36 @@
+/* As dark as the film in both themes, so you can't see where one ends and the other begins. */
+dialog.modal.walkthrough {
+  --text: #ececee;
+  --text-2: #a5a5ad;
+  --text-3: #7f7f88;
+  --hover: #ffffff0f;
+  --active: #ffffff17;
+  width: min(1500px, 100vw - 56px, (100vh - 56px - 58px) * 1.6);
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  background: #101012;
+  color: var(--text);
+}
+.walkthrough video { display: block; width: 100%; aspect-ratio: 16 / 10; }
+.walkthrough .close { position: absolute; top: 8px; right: 8px; }
+.walkthrough-keys { margin: -5px 0 12px; color: var(--text-2); font-size: 12px; text-align: center; }
+.chapters { display: flex; align-items: center; gap: 6px; height: 58px; padding: 0 16px 6px; }
+.chapters .icon:first-child { margin-right: 4px; }
+.chapters .icon:last-child { margin-left: 4px; }
+.chapter {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 15px 0 7px 1px;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 510;
+  line-height: 16px;
+  white-space: nowrap;
+  transition: color 140ms;
+}
+.chapter::before, .chapter::after { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 3px; border-radius: 2px; background: var(--active); transition: background 140ms; }
+.chapter::after { background: var(--text-2); transform-origin: left; clip-path: inset(0 calc((1 - var(--seen)) * 100%) 0 0 round 2px); transition: clip-path 260ms linear; }
+.chapter:hover, .chapter[aria-current] { color: var(--text); }
+.chapter:hover::before { background: #ffffff33; }
