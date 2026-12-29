@@ -26,7 +26,7 @@ npm run check
 | `npm run test:app` | Test an existing packaged app on its target OS. |
 | `npm run build` | Build the renderer in `dist/` and desktop entry points in `out/`. |
 
-The sample data in [tests/example.ts](../tests/example.ts) and [scripts/tour/story.ts](../scripts/tour/story.ts) is fictional. The test harness sets `FOLD_TEST_HOME` to isolate both the library and preferences. Use made-up tasks when sharing bug reports and screenshots. Never attach a real library or export.
+The [test library](../tests/example.ts) is fictional. The test harness sets `FOLD_TEST_HOME` to isolate both the library and preferences. Use made-up tasks when sharing bug reports and screenshots. Never attach a real library or export.
 
 ## Local builds
 
@@ -53,12 +53,6 @@ try { npm run test:app } finally { Remove-Item Env:FOLD_APP }
 ```
 
 Before marking a platform build as tested, try it in a clean desktop account. Check launch, keyboard shortcuts, selection, drag and drop, attachments, export, restore, and a quit and reopen. For the Windows installer, also check the Start menu entry, uninstall, and reinstall using a disposable library. Keep [Electron’s distribution guidance](https://www.electronjs.org/docs/latest/tutorial/application-distribution) and [signing documentation](https://www.electronjs.org/docs/latest/tutorial/code-signing) handy for a public binary release.
-
-## Screenshots and walkthrough
-
-After `npm run build`, run `npm run screens` to capture the real interface in `.cache/screens/`. The short-film screenshots for the README and the guide are `kanban`, `gantt`, and `radial`, each ending in `-dark.png` and `-light.png`. Add `-- .cache/screens guide` to take only those. Review them before copying them into `docs/images/`.
-
-Both desktop builds include the same narrated walkthrough. The source recordings are in `scripts/tour/voice/`. The optional recording tools require FFmpeg. Use `npm run tour -- 1` to preview one section in `.cache/tour/`. Running `npm run tour` without section numbers replaces `src/walkthrough.mp4` and `src/walkthrough.json`.
 
 ## Code map
 

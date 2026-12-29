@@ -2,7 +2,7 @@ import { addDays, dateKey } from '../src/model'
 import { blank, createList, createTask, reconcile } from '../src/operations'
 import type { Patch } from '../src/api'
 
-/** Fictional exhibits for tests and screenshots. All dates are relative to the test day. */
+/** Fictional exhibits with dates relative to the test day. */
 export function example(today = dateKey()) {
   const data = blank()
   const list = createList(data, 'Science Festival', ['Hall', 'Lab', 'Art'])
