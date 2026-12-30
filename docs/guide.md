@@ -21,10 +21,7 @@ Switch views at the top right of the window. A change in one view shows up in th
 
 ### Kanban
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/kanban-dark.png">
-  <img src="images/kanban-light.png" alt="Kanban board for a short film with Unsorted, Script, Shoot, and Edit columns">
-</picture>
+![Kanban: dragging tasks between columns, nesting one, setting a priority, checking one off, and writing a note](images/kanban.gif)
 
 Click **Add task**, type a title, and press Enter. Drag a task between two others to reorder it or onto another task to make it a subtask. The fill behind the title shows progress.
 
@@ -34,10 +31,7 @@ Use the back arrow to return to the previous group of levels. Click a parent nam
 
 ### Gantt
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/gantt-dark.png">
-  <img src="images/gantt-light.png" alt="Gantt chart showing filming dates, dependencies, and the unscheduled tray">
-</picture>
+![Gantt: adding a task over three days, moving and stretching a bar, linking two tasks, and scheduling one from the tray](images/gantt.gif)
 
 - **Schedule a task.** Click a day or drag across several days in a column’s Add task row. Type the title in the new bar. Typing on the left adds a task for today.
 - **Change dates.** Drag a bar to move it or drag either end to resize it. Dates cover whole days, including the end date.
@@ -50,10 +44,7 @@ Gray means upcoming, green means active, yellow means waiting on a prerequisite,
 
 ### Radial
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/radial-dark.png">
-  <img src="images/radial-light.png" alt="The same film as rings of columns, tasks, and subtasks">
-</picture>
+![Radial: adding a subtask to a slice, moving one inside another, and focusing on the script](images/radial.gif)
 
 The center is the list. The next ring holds its columns, followed by tasks and subtasks. A higher priority makes a task’s slice wider. A yellow, orange, or red rim indicates low, medium, or high priority.
 

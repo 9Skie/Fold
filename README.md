@@ -8,10 +8,6 @@
   I don’t want to pay a monthly subscription for a to-do list. So AI wrote one for me.
 </p>
 
-<p align="center">
-  <a href="src/walkthrough.mp4"><img src="docs/images/demo.gif" alt="One film project in Fold: sorting tasks in Kanban, writing notes, scheduling in Gantt, and focusing in Radial"></a>
-</p>
-
 Fold keeps your tasks on your computer, offline, without an account. The same list opens in three views:
 
 - [Kanban](#kanban)
@@ -22,28 +18,19 @@ Fold keeps your tasks on your computer, offline, without an account. The same li
 
 Drag tasks between columns, or drop one on another to make it a subtask. The fill behind each task shows its progress.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/kanban-dark.png">
-  <img src="docs/images/kanban-light.png" alt="Film tasks grouped into columns and nested by scene">
-</picture>
+![Kanban: dragging tasks between columns, nesting one, setting a priority, checking one off, and writing a note](docs/images/kanban.gif)
 
 ## Gantt
 
 Drag across days to schedule a task, and link the ones that depend on each other. Tasks without a date wait at the bottom.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/gantt-dark.png">
-  <img src="docs/images/gantt-light.png" alt="A shooting schedule with dependencies between filming and editing">
-</picture>
+![Gantt: adding a task over three days, moving and stretching a bar, linking two tasks, and scheduling one from the tray](docs/images/gantt.gif)
 
 ## Radial
 
 See the whole project from the center out: columns, then tasks, then subtasks. Higher priority makes a slice wider. Double-click a slice to focus on it.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/radial-dark.png">
-  <img src="docs/images/radial-light.png" alt="A short film, with the script, shoot and edit arranged around the project">
-</picture>
+![Radial: adding a subtask to a slice, moving one inside another, and focusing on the script](docs/images/radial.gif)
 
 ## Install
 
