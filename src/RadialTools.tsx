@@ -1,4 +1,5 @@
 import { useApi } from './api'
+import { tr } from './language'
 import { displayKey } from './shortcuts'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { Trash2 } from 'lucide-react'
@@ -28,7 +29,7 @@ export function Tip({ host, tree, root }: { host: RefObject<HTMLDivElement | nul
       // The middle says its own name.
       const node = slice === root.id ? null : findNode(tree, id ?? null)
       if (node && id !== over) {
-        const word = wordFor(node)
+        const word = tr(wordFor(node))
         name.textContent = node.title
         // A task shows its progress as a fill, and the number once it is open. The two never wrap in between.
         share.textContent = word[0].toUpperCase() + word.slice(1) + (node.share ? `\u00a0·\u00a0${node.progress}%` : '')
@@ -124,8 +125,8 @@ function Tool({ at, on = true, above, label, hint, icon, run }: {
 function Levels({ at, up, down, go }: { at: number; up: boolean; down: boolean; go: (by: 1 | -1) => void }) {
   const { keys } = useApi()
   const halves = [
-    { by: -1, name: 'outer', label: 'One level up', hint: displayKey(keys.levelUp), on: up },
-    { by: 1, name: 'inner', label: 'One level down', hint: displayKey(keys.levelDown), on: down },
+    { by: -1, name: 'outer', label: tr('One level up'), hint: displayKey(keys.levelUp), on: up },
+    { by: 1, name: 'inner', label: tr('One level down'), hint: displayKey(keys.levelDown), on: down },
   ] as const
   return (
     <div className="arc-button levels" style={{ '--spot': at } as CSSProperties}>
@@ -196,9 +197,9 @@ export function RadialTools({ size, radius, settled, current, isRoot, top, lowes
         </defs>
         <path d={`M0 ${1 - reach}A${reach - 1} ${reach - 1} 0 0 1 ${reach - 1} 0`} fill="none" stroke="url(#arc-fade)" strokeWidth="1.5" />
       </svg>
-      <Tool at={-LAST} on={!isRoot} above={above} label={`Add ${wordFor(current)} beside`} hint={displayKey(keys.addBeside)} icon={<BesideIcon />} run={() => addBeside(current)} />
-      <Tool at={-0.55} above={above} label={`Add ${within[current.kind]}${current.kind === 'list' ? '' : ' inside'}`} hint={displayKey(keys.addInside)} icon={<InsideIcon />} run={() => addInside(current)} />
-      <Tool at={0.45} on={canDelete} above={above} label="Delete" hint={displayKey(keys.removeSlice)} icon={<Trash2 size={18} strokeWidth={1.8} />} run={() => remove(current)} />
+      <Tool at={-LAST} on={!isRoot} above={above} label={tr('Add {what} beside', { what: tr(wordFor(current)) })} hint={displayKey(keys.addBeside)} icon={<BesideIcon />} run={() => addBeside(current)} />
+      <Tool at={-0.55} above={above} label={current.kind === 'list' ? tr('Add column') : tr('Add {what} inside', { what: tr(within[current.kind]) })} hint={displayKey(keys.addInside)} icon={<InsideIcon />} run={() => addInside(current)} />
+      <Tool at={0.45} on={canDelete} above={above} label={tr('Delete')} hint={displayKey(keys.removeSlice)} icon={<Trash2 size={18} strokeWidth={1.8} />} run={() => remove(current)} />
       {/* It closes the gap when there is nothing to delete. */}
       <Levels at={canDelete ? LAST : 0.55} up={top > 0} down={top < lowest} go={go} />
     </div>

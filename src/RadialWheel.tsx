@@ -1,6 +1,7 @@
 import { memo, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { useApi } from './api'
+import { tr } from './language'
 import { calm, fadeAway } from './motion'
 import {
   RIM, TAU, alike, arcShape, atRest, between, capShape, depart, overview, ringInset,
@@ -109,7 +110,7 @@ const Slice = memo(function Slice({ id, name, ring, radius, label, shift, ink, a
 
 function accessibleName(item: Pick<Look, 'title' | 'kind' | 'progress' | 'share' | 'unsorted'>) {
   if (item.kind === 'task' || item.share) return `${item.title}, ${item.progress}%`
-  return `${item.title}, ${item.unsorted ? 'excluded from list progress' : item.kind}`
+  return `${item.title}, ${tr(item.unsorted ? 'excluded from list progress' : item.kind)}`
 }
 
 /** The wheel itself. While it moves, only this is drawn again. */
@@ -176,7 +177,7 @@ export function Disc({ wheel, radius, settled, selected, carried }: {
 export const MAP = 42
 export const CORNER = 14 + MAP
 /** The whole project in small. What has a full ring on the wheel is light, and what is selected is white. */
-export const Overview = memo(function Overview({ tree, wheel, selected }: { tree: Node; wheel: Wheel; selected?: string }) {
+export const Overview = memo(function Overview({ tree, wheel, selected, label }: { tree: Node; wheel: Wheel; selected?: string; label: string }) {
   const ref = useRef<HTMLButtonElement>(null)
   const size = MAP
   const { hub, parts } = useMemo(() => {
@@ -189,7 +190,7 @@ export const Overview = memo(function Overview({ tree, wheel, selected }: { tree
   }, [wheel])
   useLayoutEffect(() => () => fadeAway(ref.current!), [])
   return (
-    <button ref={ref} className="map" aria-label="Show everything">
+    <button ref={ref} className="map" aria-label={label}>
       <svg width={size * 2} height={size * 2} viewBox={`${-size} ${-size} ${size * 2} ${size * 2}`}>
         <circle r={size} className="back" />
         <circle r={hub * size - 0.5} className={tree.id === selected ? 'current' : inside.has(tree.id) ? 'inside' : undefined} data-part={tree.id} />

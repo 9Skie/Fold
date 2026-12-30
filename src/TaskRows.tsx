@@ -4,6 +4,7 @@ import { ChevronRight, Copy, Flag, ListPlus, Plus, Trash2 } from 'lucide-react'
 import { useApi } from './api'
 import { CardPath } from './CardPath'
 import { LAST_LEVEL, previousPage, useCardNavigation } from './cardNavigation'
+import { tr } from './language'
 import type { Priority, Task } from './model'
 import { EASE, calm, capture, play } from './motion'
 import { fly, settle } from './moving'
@@ -60,11 +61,12 @@ function TaskNode({ task: t, depth, tree, path }: { task: Task; depth: number; t
         limit={limit}
         back={path && previousPage(path)}
         closed={closed}
+        language={api.language}
       />
       {limit ? kids.length > 0 && (
-        <button className="card-deeper" title={'Open subtasks of ' + t.title}
+        <button className="card-deeper" title={tr('Open subtasks of {title}', { title: t.title })}
           onClick={(e) => { e.stopPropagation(); tree.cards.go(t.id) }}>
-          {kids.length} {kids.length === 1 ? 'subtask' : 'subtasks'} <ChevronRight size={14} />
+          {tr(kids.length === 1 ? '1 subtask' : '{n} subtasks', { n: kids.length })} <ChevronRight size={14} />
         </button>
       ) : !closed && kids.map((k) => <TaskNode key={k.id} task={k} depth={depth + 1} tree={tree} />)}
       {adding && !limit && (
@@ -73,8 +75,8 @@ function TaskNode({ task: t, depth, tree, path }: { task: Task; depth: number; t
           data-flip={'under ' + t.id}
           style={{ '--depth': depth + 1 } as CSSProperties}
           icon={plus}
-          placeholder="Add subtask"
-          label={'New subtask of ' + t.title}
+          placeholder={tr('Add subtask')}
+          label={tr('New subtask of {title}', { title: t.title })}
           end={(text, keys) => {
             const end = () => {
               const id = text && api.addTask(t.sectionId, text, { parentId: t.id })
@@ -106,19 +108,19 @@ export function RowMenu({ anchor, task, close, addSubtask }: {
     action()
   }
   return (
-    <Popover anchor={anchor} close={close} className="menu" label={'Actions for ' + task.title}>
-      {selected && <div className="places-list">{api.selection.ids.size} selected</div>}
+    <Popover anchor={anchor} close={close} className="menu" label={tr('Actions for {title}', { title: task.title })}>
+      {selected && <div className="places-list">{tr('{n} selected', { n: api.selection.ids.size })}</div>}
       {([3, 2, 1, 0] as Priority[]).map((p) => (
         <button key={p} className="menu-item" onClick={run(() => selected ? api.selection.priority(p) : api.update(task.id, { priority: p }))}>
           <Flag size={14} style={{ color: p ? `var(--p${p})` : undefined }} fill={p ? 'currentColor' : 'none'} />
-          {p ? priorities[p] : 'No priority'}
+          {tr(p ? priorities[p] : 'No priority')}
           {!selected && task.priority === p && <span className="end">✓</span>}
         </button>
       ))}
       <div className="menu-rule" />
-      <button className="menu-item" onClick={run(addSubtask)}><ListPlus size={14} />Add subtask</button>
-      <button className="menu-item" disabled={api.selection.copying} onClick={run(() => void api.selection.duplicate(selected ? undefined : task.id))}><Copy size={14} />Duplicate</button>
-      <button className="menu-item" onClick={run(() => api.trash(task.id))}><Trash2 size={14} />Delete</button>
+      <button className="menu-item" onClick={run(addSubtask)}><ListPlus size={14} />{tr('Add subtask')}</button>
+      <button className="menu-item" disabled={api.selection.copying} onClick={run(() => void api.selection.duplicate(selected ? undefined : task.id))}><Copy size={14} />{tr('Duplicate')}</button>
+      <button className="menu-item" onClick={run(() => api.trash(task.id))}><Trash2 size={14} />{tr('Delete')}</button>
     </Popover>
   )
 }

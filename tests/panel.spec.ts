@@ -230,6 +230,20 @@ test('notes render as you type, with no preview switch', async ({ fold: f }) => 
   await expect(note.locator('.cm-line').nth(1)).toContainText('**close**')
 })
 
+test('the keys for bold, italic, code and a link change the selected words and nothing else', async ({ fold: f }) => {
+  const { page } = f
+  await f.row('Colors').click()
+  await page.waitForTimeout(320)
+  await page.locator('.note').click()
+  for (const [key, close] of [['b', '**close**'], ['i', '_close_'], ['e', '`close`'], ['Shift+K', '[close](https://)']]) {
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type('Reds feel far\nBlues feel close')
+    for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('ControlOrMeta+' + key)
+    await expect.poll(async () => (await f.task('Colors')).body, key).toBe('Reds feel far\nBlues feel ' + close)
+  }
+})
+
 test('undo inside a note only undoes the note', async ({ fold: f }) => {
   const { page } = f
   await f.row('Colors').click()

@@ -1,6 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { shortRange } from './dates'
+import { tr } from './language'
 import { useGanttGestures } from './ganttGestures'
 import { dates, editSpan, monday, spanFor, type Span } from './dateSpans'
 import { addKey, arrow, partitions, type TaskRow } from './ganttLayout'
@@ -143,7 +144,7 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
             <div className="edge right" data-edge="right" />
             <div
               className="dot"
-              title="Drag to the task that depends on this one"
+              title={tr('Drag to the task that depends on this one')}
               onPointerDown={(e) => connect(e, task)}
               onClick={(e) => e.stopPropagation()}
             />
@@ -156,7 +157,7 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
         <button
           key={a.key}
           className={'g-cut' + (near === a.key ? ' near' : '')}
-          aria-label={'Remove dependency of ' + a.task.title}
+          aria-label={tr('Remove dependency of {title}', { title: a.task.title })}
           tabIndex={-1}
           style={{ left: a.cut[0], top: a.cut[1] }}
           onPointerEnter={() => setNear(a.key)}
@@ -165,7 +166,7 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
           onClick={() => {
             setNear('')
             api.update(a.task.id, { dependsOn: a.task.dependsOn.filter((id) => id !== a.id) })
-            api.say('Dependency removed', true)
+            api.say(tr('Dependency removed'), true)
           }}
         >
           <X size={12} strokeWidth={2.6} />
@@ -181,7 +182,7 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
             <div ref={rides} className="g-field" style={within(draft.span)}>
               <Rename
                 value=""
-                label="New task"
+                label={tr('New task')}
                 type={(title) => setDraft((d) => d && { ...d, title })}
                 save={(title) => create(draft.sectionId, title, draft.span, draft.id)}
                 close={() => show(null)}

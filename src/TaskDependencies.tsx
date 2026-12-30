@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link2, X } from 'lucide-react'
 import { useApi } from './api'
 import { dependents } from './dependencies'
+import { tr } from './language'
 import type { Task } from './model'
 
 export function Dependencies({ task }: { task: Task }) {
@@ -43,8 +44,8 @@ export function Dependencies({ task }: { task: Task }) {
           <button className="name" onClick={() => api.open(t.id)}>{t.title}</button>
           <button
             className="icon small"
-            aria-label={'Remove dependency on ' + t.title}
-            title="Remove"
+            aria-label={tr('Remove dependency on {title}', { title: t.title })}
+            title={tr('Remove')}
             onClick={() => api.update(task.id, { dependsOn: task.dependsOn.filter((x) => x !== t.id) })}
           >
             <X size={14} />
@@ -54,8 +55,8 @@ export function Dependencies({ task }: { task: Task }) {
       <input
         data-flip="dep-find"
         className="find"
-        placeholder={chosen.length ? 'Add another' : 'This comes after…'}
-        aria-label="Find a task to depend on"
+        placeholder={tr(chosen.length ? 'Add another' : 'This comes after…')}
+        aria-label={tr('Find a task to depend on')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
@@ -69,7 +70,7 @@ export function Dependencies({ task }: { task: Task }) {
             {listOf(t) !== listOf(task) && <span className="end">{api.place(t.sectionId).name}</span>}
           </button>
         ))}
-        {!found.length && <p>{text ? 'No match' : 'No other tasks here'}</p>}
+        {!found.length && <p>{tr(text ? 'No match' : 'No other tasks here')}</p>}
       </div>
     </div>
   )

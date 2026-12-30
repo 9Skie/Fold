@@ -1,6 +1,24 @@
 import { INBOX, type Data, type Task } from './model'
+import { tr } from './language'
+import { UNSORTED } from './operations'
 
 export const isToday = (t: Task, today: string) => !t.deletedAt && !t.doneAt && !!t.date && t.date <= today
+
+/** The Inbox and the column every list starts with have English names in the library.
+ * They are shown in your language, until you rename the column.
+ */
+export function inLanguage(data: Data): Data {
+  if (tr('Inbox') === 'Inbox') return data
+  const first = new Set(data.lists.map((l) => l.defaultSectionId))
+  return {
+    ...data,
+    lists: data.lists.map((l) => (l.id === INBOX ? { ...l, title: tr('Inbox') } : l)),
+    sections: data.sections.map((s) => {
+      if (s.id === INBOX) return { ...s, title: tr('Inbox') }
+      return first.has(s.id) && s.title === UNSORTED ? { ...s, title: tr('Unsorted') } : s
+    }),
+  }
+}
 
 /** Tasks keep their section ID when a list or column is renamed. Derive the
  * labels once per section, including deleted ones for the Trash view.
@@ -9,7 +27,7 @@ export function indexPlaces({ lists, sections }: Pick<Data, 'lists' | 'sections'
   const byList = new Map(lists.map((l) => [l.id, l]))
   const places = new Map(sections.map((section) => {
     const list = byList.get(section.listId)!
-    const name = list.id === INBOX ? 'Inbox' : `${list.title} · ${section.title}`
+    const name = list.id === INBOX ? tr('Inbox') : `${list.title} · ${section.title}`
     return [section.id, { list, section, name }]
   }))
   return (sectionId: string) => places.get(sectionId)!
@@ -43,7 +61,7 @@ export function searchLibrary(data: Data, query: string, place: ReturnType<typeo
     if (ranks[0].length === left) break
   }
   for (const group of ranks) for (const t of group) {
-    hits.push({ id: t.id, title: t.title, note: t.doneAt ? 'Completed' : place(t.sectionId).name, list: false })
+    hits.push({ id: t.id, title: t.title, note: t.doneAt ? tr('Completed') : place(t.sectionId).name, list: false })
     if (hits.length === limit) return hits
   }
   return hits

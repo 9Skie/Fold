@@ -17,7 +17,7 @@ const api: Bridge = {
   reveal: () => ipcRenderer.invoke('library:reveal'),
   exportLibrary: (data) => ipcRenderer.invoke('library:export', data),
   background: (color) => ipcRenderer.send('window:background', color),
-  setKeys: (keys) => ipcRenderer.send('window:keys', keys),
+  setMenu: (keys, language) => ipcRenderer.send('window:menu', keys, language),
   recording: (active) => ipcRenderer.send('window:recording', active),
   onCommand: (callback) => {
     const handler = (_event: Electron.IpcRendererEvent, name: string) => callback(name)

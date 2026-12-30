@@ -2,8 +2,10 @@ import { Recovery } from './Recovery'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import { App } from './App'
+import { setLanguage } from './language'
 import type { Data } from './model'
 import { readLibrary } from './store'
+import { savedPrefs } from './usePreferences'
 
 if (window.fold && /Mac/.test(navigator.platform)) document.documentElement.classList.add('mac')
 // Focus rings are for keyboard navigation only.
@@ -14,6 +16,7 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Tab' || (e.key.startsWith('Arrow') && !typing)) byKeyboard(true)
 }, true)
 
+setLanguage(savedPrefs().language)
 const root = createRoot(document.getElementById('root')!)
 const openLibrary = (data?: Data) => root.render(<App initial={readLibrary(data)} />)
 try {

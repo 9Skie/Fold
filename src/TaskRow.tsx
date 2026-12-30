@@ -2,6 +2,7 @@ import { memo, type KeyboardEvent, type MouseEvent, type RefObject } from 'react
 import { AlignLeft, ChevronDown, Plus, Trash2 } from 'lucide-react'
 import type { Api } from './api'
 import { shortRange } from './dates'
+import { tr, type Language } from './language'
 import type { Task } from './model'
 import { nest } from './moving'
 import { actionFor } from './shortcuts'
@@ -32,6 +33,8 @@ interface Props {
   limit: boolean
   back?: string
   closed: boolean
+  /** Another language draws it again. */
+  language: Language
 }
 
 /** Rows only redraw when their own appearance changes. Event handlers read
@@ -97,7 +100,7 @@ export const TaskRow = memo(function TaskRow({
       {parent && !limit && (
         <button
           className="chev"
-          aria-label={(closed ? 'Expand ' : 'Collapse ') + t.title}
+          aria-label={tr(closed ? 'Expand {title}' : 'Collapse {title}', { title: t.title })}
           aria-expanded={!closed}
           onClick={(e) => {
             e.stopPropagation()
@@ -112,12 +115,12 @@ export const TaskRow = memo(function TaskRow({
         <span className="title">{t.title}</span>
         {t.date && <span className="when">{shortRange(t, today)}</span>}
       </div>
-      {t.body && <div className="extra"><AlignLeft size={13} aria-label="Has notes" /></div>}
+      {t.body && <div className="extra"><AlignLeft size={13} aria-label={tr('Has notes')} /></div>}
       <div className="tools">
         <button
           className="icon small"
-          title="Add subtask"
-          aria-label={'Add subtask to ' + t.title}
+          title={tr('Add subtask')}
+          aria-label={tr('Add subtask to {title}', { title: t.title })}
           onClick={(e) => {
             e.stopPropagation()
             actions.current.addSubtask(t.id)
@@ -127,8 +130,8 @@ export const TaskRow = memo(function TaskRow({
         </button>
         <button
           className="icon small"
-          title="Delete"
-          aria-label={'Delete ' + t.title}
+          title={tr('Delete')}
+          aria-label={tr('Delete {title}', { title: t.title })}
           onClick={(e) => {
             e.stopPropagation()
             stayLit(e)

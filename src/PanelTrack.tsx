@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { defaults } from './api'
+import { tr } from './language'
 import { pullEdge } from './drag'
 import { holdPlace } from './Note'
 
@@ -56,7 +57,7 @@ export function PanelTrack({ id, wide, width, resize, children }: {
       {id && !wide && (
         <div
           className="panel-edge"
-          title="Drag to resize"
+          title={tr('Drag to resize')}
           onPointerDown={(e) => pullEdge(e, {
             from: track.current!.offsetWidth,
             min: NARROWEST,

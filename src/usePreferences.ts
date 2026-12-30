@@ -1,8 +1,10 @@
 import { useCallback, useLayoutEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { defaults, type Prefs } from './api'
+import { setLanguage } from './language'
 import { calm } from './motion'
 
-function savedPrefs(): Prefs {
+export function savedPrefs(): Prefs {
   try {
     const saved = JSON.parse(localStorage.getItem('fold-prefs') || '{}')
     // Skips anything an older version stored differently.
@@ -15,14 +17,23 @@ function savedPrefs(): Prefs {
   }
 }
 
-/** Every color changes at once, under a picture of how the window just looked. The picture fades. */
+/** The whole window changes at once, under a picture of how it just looked. The picture fades. */
+function crossfade(change: () => void) {
+  if (calm()) return change()
+  const root = document.documentElement
+  root.style.viewTransitionName = 'root'
+  document.startViewTransition(() => {
+    // Only the old look is a picture. The window under it stays live.
+    root.style.viewTransitionName = 'none'
+    change()
+  })
+}
+
 let painted = ''
 function paint(theme: string) {
   if (theme === painted) return
   const root = document.documentElement
   const change = () => {
-    // Only the old look is a picture. The window under it stays live.
-    root.style.viewTransitionName = 'none'
     // Rows and buttons fade their own colors on hover. Here they would lag behind.
     root.classList.add('repaint')
     root.dataset.theme = theme
@@ -32,14 +43,21 @@ function paint(theme: string) {
   }
   const opening = !painted
   painted = theme
-  if (opening || calm()) return change()
-  root.style.viewTransitionName = 'root'
-  document.startViewTransition(change)
+  if (opening) change()
+  else crossfade(change)
 }
 
 export function usePreferences() {
   const [prefs, setPrefs] = useState(savedPrefs)
-  const pref = useCallback((patch: Partial<Prefs>) => setPrefs((p) => ({ ...p, ...patch })), [])
+  const pref = useCallback((patch: Partial<Prefs>) => {
+    const change = () => setPrefs((p) => ({ ...p, ...patch }))
+    const { language } = patch
+    if (!language) return change()
+    crossfade(() => {
+      setLanguage(language)
+      flushSync(change)
+    })
+  }, [])
 
   useLayoutEffect(() => {
     const light = matchMedia('(prefers-color-scheme: light)')

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import { List as ListIcon, Plus, Trash2 } from 'lucide-react'
 import { useApi } from './api'
 import { edgeSpeed, press } from './drag'
+import { someTasks, tr } from './language'
 import { INBOX, type Section, type Task } from './model'
 import { keepInView } from './motion'
 import { pickUp, sendOff } from './moving'
@@ -22,7 +23,7 @@ function AddTask({ section, label, id, tree }: {
     <Adder
       id={id}
       icon={plus}
-      placeholder="Add task"
+      placeholder={tr('Add task')}
       label={label}
       add={(text) => { tree.added.current = api.addTask(section.id, text, { first: true }) }}
     />
@@ -34,12 +35,12 @@ function InboxMenu({ id, anchor, close }: { id: string; anchor: Anchor; close: (
   const api = useApi()
   const { selection } = api
   const lists = api.data.lists.filter((l) => l.id !== INBOX && !l.deletedAt)
-  const several = selection.includes(id) && selection.ids.size + ' tasks'
-  const heading = several ? `Move ${several} to` : 'Move to list'
+  const several = selection.includes(id) && someTasks(selection.ids.size)
+  const heading = several ? tr('Move {tasks} to', { tasks: several }) : tr('Move to list')
   return (
     <Popover anchor={anchor} close={close} className="menu inbox-menu" label={heading}>
       <h3>{heading}</h3>
-      {!lists.length && <p>Create a list in the sidebar first.</p>}
+      {!lists.length && <p>{tr('Create a list in the sidebar first.')}</p>}
       {lists.map((l) => (
         <button className="menu-item" key={l.id} title={l.title} onClick={() => {
           close()
@@ -67,11 +68,11 @@ export function SimpleList({ section, tasks }: { section: Section; tasks: Task[]
       setMenu({ id, anchor: { x: e.clientX, y: e.clientY } })
     }}>
       <div className="page-inner" data-section={section.id}>
-        <AddTask tree={tree} section={section} label="Add task to Inbox" id="first-adder" />
+        <AddTask tree={tree} section={section} label={tr('Add task to {title}', { title: section.title })} id="first-adder" />
         <div className="cards">
           {roots.map((t) => <TaskCard key={t.id} root={t} tree={tree} />)}
         </div>
-        {!roots.length && <div className="empty" data-flip="empty">Nothing in your inbox</div>}
+        {!roots.length && <div className="empty" data-flip="empty">{tr('Nothing in your inbox')}</div>}
       </div>
       {menu && tasks.some((t) => t.id === menu.id && !t.doneAt) && (
         <InboxMenu {...menu} close={() => setMenu(null)} />
@@ -160,16 +161,16 @@ export function Board({ listId, sections, tasks, reveal }: { listId: string; sec
           <section key={s.id} className="column" data-unsorted={permanent || undefined} data-section={s.id} data-flip={s.id} aria-label={s.title}>
             <div className="column-head" onPointerDown={(e) => dragColumn(e, s)}>
               {renaming === s.id ? (
-                <Rename value={s.title} label="Column name" save={(name) => api.retitle(s.id, name)} close={() => setRenaming(null)} />
+                <Rename value={s.title} label={tr('Column name')} save={(name) => api.retitle(s.id, name)} close={() => setRenaming(null)} />
               ) : (
-                <h2 title={permanent ? 'Tasks moved here stay out of list progress. Double-click to rename.' : 'Double-click to rename'} onDoubleClick={() => setRenaming(s.id)}>{s.title}</h2>
+                <h2 title={tr(permanent ? 'Tasks moved here stay out of list progress. Double-click to rename.' : 'Double-click to rename')} onDoubleClick={() => setRenaming(s.id)}>{s.title}</h2>
               )}
               <span className="num">{group?.open ?? 0}</span>
               <Share percent={group?.percent} />
               {!permanent && <button
                 className="icon small"
-                title="Delete column"
-                aria-label={'Delete column ' + s.title}
+                title={tr('Delete column')}
+                aria-label={tr('Delete column {title}', { title: s.title })}
                 onClick={(e) => {
                   stayLit(e)
                   api.trash(s.id)
@@ -178,7 +179,7 @@ export function Board({ listId, sections, tasks, reveal }: { listId: string; sec
                 <Trash2 size={14} />
               </button>}
             </div>
-            <AddTask tree={tree} section={s} label={'Add task to ' + s.title} id={i === 0 ? 'first-adder' : undefined} />
+            <AddTask tree={tree} section={s} label={tr('Add task to {title}', { title: s.title })} id={i === 0 ? 'first-adder' : undefined} />
             <div className="cards" onScroll={(e) => scrolled.current.set(s.id, e.currentTarget.scrollTop)}>
               {roots.map((t) => <TaskCard key={t.id} root={t} tree={tree} />)}
             </div>
@@ -188,7 +189,7 @@ export function Board({ listId, sections, tasks, reveal }: { listId: string; sec
       <div className="add-column" data-flip="column-adder">
         <Adder
           icon={plus}
-          placeholder="Add column"
+          placeholder={tr('Add column')}
           className="column-adder"
           id="column-adder"
           add={(text) => { tree.added.current = api.addColumn(listId, text) }}

@@ -1,4 +1,5 @@
 import { attachmentUrl, rewriteAttachmentLinks } from './asset-links'
+import { tr } from './language'
 import { addDays, type Attachment, type Data, type Task } from './model'
 import { actionStamp, byParent, ensureDefaultSection, now, uid, updateFields } from './operations'
 import { dates, editSpan, ordinal, spanFor, type Span } from './dateSpans'
@@ -109,7 +110,7 @@ export function duplicateTasks(data: Data, selected: ReadonlySet<string>, files:
     if (task.doneAt) task.progress = task.previousProgress ?? 0
     task.doneAt = null
     delete task.previousProgress
-    if (roots.has(original.id)) task.title = (task.title || 'Untitled') + ' copy'
+    if (roots.has(original.id)) task.title = tr('{title} copy', { title: task.title || tr('Untitled') })
     if (task.parentId) {
       // Duplicating a finished child should not reopen its original parent.
       task.parentId = copies.get(task.parentId) ?? (done.has(task.parentId) ? null : task.parentId)

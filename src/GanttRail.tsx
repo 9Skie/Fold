@@ -4,6 +4,7 @@ import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { dates } from './dateSpans'
 import { groupKey } from './ganttLayout'
 import { ROW } from './GanttTimeline'
+import { tr } from './language'
 import type { Task } from './model'
 import { capture } from './motion'
 import { isDated, nest } from './moving'
@@ -64,8 +65,8 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
       <div className="g-strip" ref={(el) => { strips.current[0] = el }} />
       {nearRows.map((r) => r.kind === 'add' ? (draft?.sectionId === r.section.id ? (
         <div key={draft.id} className="g-name" data-unsorted={api.groups.get(r.section.id)?.unsorted || undefined} data-flip={'name-' + draft.id} style={{ top: index.get(r.id)! * ROW }}>
-          <Check on={false} label="new task" toggle={() => {}} />
-          <span className={'title' + (draft.title ? '' : ' unnamed')}>{draft.title || 'New task'}</span>
+          <Check on={false} label={tr('New task')} toggle={() => {}} />
+          <span className={'title' + (draft.title ? '' : ' unnamed')}>{draft.title || tr('New task')}</span>
         </div>
       ) : (
         <div
@@ -77,8 +78,8 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
         >
           <Adder
             icon={<Plus size={16} strokeWidth={1.8} />}
-            placeholder="Add task"
-            label={'Add task to ' + r.section.title}
+            placeholder={tr('Add task')}
+            label={tr('Add task to {title}', { title: r.section.title })}
             add={(text) => create(r.section.id, text, startDay())}
           />
         </div>
@@ -90,8 +91,8 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
           style={{ top: index.get(r.id)! * ROW, '--depth': r.depth } as CSSProperties}
           onFocus={() => { focused.current = r.id }}
           icon={<Plus size={16} strokeWidth={1.8} />}
-          placeholder="Add subtask"
-          label={'New subtask of ' + r.task.title}
+          placeholder={tr('Add subtask')}
+          label={tr('New subtask of {title}', { title: r.task.title })}
           end={(text, keys) => endAdding(r.task, text, keys)}
         />
       ) : r.kind === 'section' ? (
@@ -106,22 +107,22 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
         >
           <button
             className="chev"
-            aria-label={(r.closed ? 'Expand ' : 'Collapse ') + r.section.title}
+            aria-label={tr(r.closed ? 'Expand {title}' : 'Collapse {title}', { title: r.section.title })}
             aria-expanded={!r.closed}
             onClick={() => api.collapse(groupKey(r.id), !r.closed)}
           >
             <ChevronDown size={14} />
           </button>
           {renaming === r.id ? (
-            <Rename value={r.section.title} label="Column name" save={(name) => api.retitle(r.id, name)} close={() => setRenaming(null)} />
+            <Rename value={r.section.title} label={tr('Column name')} save={(name) => api.retitle(r.id, name)} close={() => setRenaming(null)} />
           ) : (
-            <h2 title="Double-click to rename" onDoubleClick={() => setRenaming(r.id)}>{r.section.title}</h2>
+            <h2 title={tr('Double-click to rename')} onDoubleClick={() => setRenaming(r.id)}>{r.section.title}</h2>
           )}
           {/* The same number as in Kanban, and why there are fewer here. */}
-          <span className="num">{r.scheduled < r.total ? `${r.scheduled}\u00a0of\u00a0${r.total} scheduled` : r.total}</span>
+          <span className="num">{r.scheduled < r.total ? tr('{n}\u00a0of\u00a0{total} scheduled', { n: r.scheduled, total: r.total }) : r.total}</span>
           <Share percent={api.groups.get(r.id)?.percent} />
           {!api.groups.get(r.id)?.unsorted && (
-            <button className="icon small" title="Delete column" aria-label={'Delete column ' + r.section.title} onClick={() => api.trash(r.id)}>
+            <button className="icon small" title={tr('Delete column')} aria-label={tr('Delete column {title}', { title: r.section.title })} onClick={() => api.trash(r.id)}>
               <Trash2 size={14} />
             </button>
           )}
@@ -148,7 +149,7 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
           {r.parent && (
             <button
               className="chev"
-              aria-label={(r.closed ? 'Expand ' : 'Collapse ') + r.task.title}
+              aria-label={tr(r.closed ? 'Expand {title}' : 'Collapse {title}', { title: r.task.title })}
               aria-expanded={!r.closed}
               onClick={(e) => {
                 e.stopPropagation()
@@ -163,8 +164,8 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
           <div className="tools">
             <button
               className="icon small"
-              title="Add subtask"
-              aria-label={'Add subtask to ' + r.task.title}
+              title={tr('Add subtask')}
+              aria-label={tr('Add subtask to {title}', { title: r.task.title })}
               onClick={(e) => {
                 e.stopPropagation()
                 api.collapse(r.id, false)
@@ -176,8 +177,8 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
             </button>
             <button
               className="icon small"
-              title="Delete"
-              aria-label={'Delete ' + r.task.title}
+              title={tr('Delete')}
+              aria-label={tr('Delete {title}', { title: r.task.title })}
               onClick={(e) => {
                 e.stopPropagation()
                 api.trash(r.id)
@@ -192,7 +193,7 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
         <Adder
           id="column-adder"
           icon={<Plus size={15} strokeWidth={1.9} />}
-          placeholder="Add column"
+          placeholder={tr('Add column')}
           add={(text) => api.addColumn(listId, text)}
         />
       </div>

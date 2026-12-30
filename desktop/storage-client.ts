@@ -24,7 +24,7 @@ export class StorageClient {
       this.waiting.get(id)?.(reply)
       this.waiting.delete(id)
     })
-    this.worker.on('error', (err) => this.stop(String(err)))
+    this.worker.on('error', (err) => this.stop(err instanceof Error ? err.message : String(err)))
     this.worker.on('exit', () => this.stop('Storage stopped. Reopen Fold before editing.'))
   }
 

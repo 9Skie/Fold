@@ -31,9 +31,13 @@
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   --slow: 280ms;
   --bar-h: 52px;
+  --medium: 510;
   font: 14px/20px -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
+/* Chinese comes in medium and semibold. A weight between the two is drawn twice, which blurs it. */
+:root:lang(zh) { --medium: 500; }
+:lang(zh) :is(.inbox-menu h3, .selection-bar strong) { font-weight: var(--medium); }
 :root[data-theme='light'] {
   color-scheme: light;
   --bg: #fcfcfd;
@@ -126,7 +130,7 @@ html.is-resizing-y, html.is-resizing-y * { cursor: row-resize !important; }
   border-radius: 8px;
   background: var(--active);
   font-size: 13px;
-  font-weight: 510;
+  font-weight: var(--medium);
   white-space: nowrap;
   transition: background 120ms, opacity 120ms;
 }
@@ -366,7 +370,7 @@ body > .going { z-index: 60; }
   padding: 0 4px 0 9px;
   color: var(--text-3);
   font-size: 12px;
-  font-weight: 510;
+  font-weight: var(--medium);
 }
 .side-lists { position: relative; flex: 1; overflow-y: auto; margin: 2px -10px 8px; padding: 0 10px; scrollbar-width: none; }
 .side-foot { border-top: 1px solid var(--line); padding-top: 8px; }
@@ -408,7 +412,7 @@ body > .going { z-index: 60; }
   border-radius: 6px;
   color: var(--text-2);
   font-size: 13px;
-  font-weight: 510;
+  font-weight: var(--medium);
   transition: color 140ms;
 }
 .switch button:hover, .switch button.on { color: var(--text); }
@@ -494,8 +498,8 @@ dialog.palette { margin-top: 15vh; padding: 0; width: min(560px, calc(100vw - 48
 /* Only if the library can't be read */
 .trouble { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; -webkit-app-region: drag; animation: fade 240ms; }
 .trouble h1 { font-size: 30px; line-height: 36px; font-weight: 680; letter-spacing: -0.025em; }
-.trouble p { color: var(--text-2); margin-bottom: 22px; max-width: 420px; text-align: center; }
-.trouble .btn { width: 250px; height: 36px; font-size: 14px; -webkit-app-region: no-drag; }
+.trouble > p { color: var(--text-2); margin-bottom: 22px; max-width: 420px; text-align: center; }
+.trouble > .btn { width: 250px; height: 36px; font-size: 14px; -webkit-app-region: no-drag; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }

@@ -15,6 +15,10 @@ export interface Label {
 export type Measure = (text: string, size: number, strong: boolean) => number
 type Width = (text: string) => number
 
+/** Any Chinese character can end a line, together with its punctuation. A Latin word or a number inside stays whole. */
+const pieces = /[\p{Ps}\p{Pi}]*\p{Lo}[^\p{L}\p{N}\p{Ps}\p{Pi}]*|\P{Lo}+?(?=[\p{Ps}\p{Pi}]*\p{Lo}|$)/gu
+const lettersIn = (parts: string[]) => Array.from(parts.join('')).length
+
 /** The most letters of it that fit, at least one. */
 function fitting(letters: string[], room: number, width: Width, end: string) {
   let lo = 1
@@ -50,16 +54,28 @@ function wrap(text: string, room: number, width: Width, split: boolean, count: n
       lines.push(line)
       if (lines.length >= count) return [...lines, word]
     }
-    const cased = /[\p{Lu}\p{Ll}]/u.test(word)
-    while (width(word) > room && (split || !cased)) {
-      const letters = Array.from(word)
-      // Never only a letter or two in the last line, and never one alone before that.
-      const most = Math.min(fitting(letters, room, width, cased ? '-' : ''), letters.length - (cased ? 3 : 1))
-      if (most < (cased ? 2 : 1)) break
-      const at = cased ? hyphen(letters, most) : most
-      lines.push(letters.slice(0, at).join('') + (cased ? '-' : ''))
+    while (width(word) > room) {
+      // Never one character alone, or they would read across the slice. Three stay together unless they have to part.
+      const cased = /[\p{Lu}\p{Ll}]/u.test(word)
+      let parts: string[] = word.match(pieces)!
+      if (parts.length < 2 && !cased) parts = Array.from(word)
+      // After the last line the rest is cut off anyway.
+      const least = lines.length + 1 === count ? 0 : lettersIn(parts) > 3 ? 2 : split ? 1 : 3
+      let at = fitting(parts, room, width, '')
+      while (at && lettersIn(parts.slice(at)) < least) at--
+      let first = parts.slice(0, at).join('')
+      if (lettersIn([first]) < 2 || width(first) > room) {
+        if (!split || !cased) break
+        // Never only a letter or two in the last line, and never one alone before that.
+        parts = Array.from(word)
+        const most = Math.min(fitting(parts, room, width, '-'), parts.length - 3)
+        if (most < 2) break
+        at = hyphen(parts, most)
+        first = parts.slice(0, at).join('') + '-'
+      }
+      lines.push(first)
       if (lines.length >= count) return [...lines, word]
-      word = letters.slice(at).join('')
+      word = parts.slice(at).join('')
     }
     line = word
   }

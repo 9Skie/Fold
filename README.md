@@ -8,6 +8,8 @@
   I don’t want to pay a monthly subscription for a to-do list. So AI wrote one for me.
 </p>
 
+<p align="center"><a href="README.zh-CN.md">中文</a></p>
+
 Fold keeps your tasks on your computer, offline, without an account. The same list opens in three views:
 
 - [Kanban](#kanban)

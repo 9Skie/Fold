@@ -3,6 +3,7 @@ import { ChevronDown, PanelBottom } from 'lucide-react'
 import { defaults, type Prefs } from './api'
 import { press } from './drag'
 import { clamp } from './dateSpans'
+import { tr } from './language'
 import { Check } from './ui'
 import type { GanttChart, GanttOptions } from './useGantt'
 import type { Carry } from './useGanttDrag'
@@ -64,7 +65,7 @@ export function GanttTray({ chart, carry, prefs, pref }: Pick<GanttOptions, 'pre
           {parent && (
             <button
               className="chev"
-              aria-label={(closed ? 'Expand ' : 'Collapse ') + task.title}
+              aria-label={tr(closed ? 'Expand {title}' : 'Collapse {title}', { title: task.title })}
               aria-expanded={!closed}
               onClick={(e) => {
                 e.stopPropagation()
@@ -86,16 +87,16 @@ export function GanttTray({ chart, carry, prefs, pref }: Pick<GanttOptions, 'pre
       <div
         className="g-grip"
         data-flip="g-grip"
-        title="Drag to resize"
+        title={tr('Drag to resize')}
         onPointerDown={resizeTray}
         onDoubleClick={() => pref({ unscheduled: true, tray: defaults.tray })}
       />
-      <section className="g-tray" data-flip="g-tray" ref={trayBox} style={{ height: trayHeight(prefs) }} aria-label="Unscheduled">
+      <section className="g-tray" data-flip="g-tray" ref={trayBox} style={{ height: trayHeight(prefs) }} aria-label={tr('Unscheduled')}>
         <header>
-          <h2>Unscheduled <span className="num">{looseCount}</span></h2>
+          <h2>{tr('Unscheduled')} <span className="num">{looseCount}</span></h2>
           <button
             className="icon"
-            title={(prefs.unscheduled ? 'Hide' : 'Show') + ' Unscheduled'}
+            title={tr(prefs.unscheduled ? 'Hide Unscheduled' : 'Show Unscheduled')}
             aria-expanded={prefs.unscheduled}
             onClick={() => changeTray({ unscheduled: !prefs.unscheduled })}
           >

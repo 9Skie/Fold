@@ -22,7 +22,7 @@ export function createList(data: Data, title: string, sectionNames: string[] = [
   return list
 }
 
-const UNSORTED = 'Unsorted'
+export const UNSORTED = 'Unsorted'
 
 /** Upgrade old lists in memory. Keep the saved rows untouched so the next
  * ordinary save includes both the column and its owning list in one write. */

@@ -30,7 +30,7 @@ The [test library](../tests/example.ts) is fictional. The test harness sets `FOL
 
 ## Local builds
 
-The [packager](../scripts/package.mjs) builds in a fresh temporary directory and checks the app archive, metadata, walkthrough, and license notices. Each installer command writes a single file to `release/Fold-<version>/`.
+The [packager](../scripts/package.mjs) builds in a fresh temporary directory and checks the app archive, metadata, both walkthroughs, and license notices. Each installer command writes a single file to `release/Fold-<version>/`.
 
 | Platform | Command | Installer |
 | --- | --- | --- |
@@ -63,3 +63,5 @@ Before marking a platform build as tested, try it in a clean desktop account. Ch
 | Progress and task trees | [progress.ts](../src/progress.ts), [cardNavigation.ts](../src/cardNavigation.ts), [cardTurn.ts](../src/cardTurn.ts) |
 | Desktop boundary | [main.ts](../desktop/main.ts), [preload.ts](../desktop/preload.ts), [bridge.ts](../src/bridge.ts) |
 | Saving and recovery | [persistence.ts](../src/persistence.ts), [storage-worker.ts](../desktop/storage-worker.ts), [session.ts](../desktop/session.ts), [library.ts](../desktop/library.ts), [portable.ts](../desktop/portable.ts) |
+
+Fold speaks English and Chinese. Write the English where it is shown, wrapped in `tr('…')` from [language.ts](../src/language.ts), and add its Chinese to `words` in [chinese.ts](../src/chinese.ts). Type checking fails when a text has no Chinese. Errors are thrown in English and translated by `explain()` where they are shown, using `errors` in the same file. One that is missing there stays in English.

@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight, History, X } from 'lucide-react'
 import type { Backup, BackupPreview } from './bridge'
+import { explain, locale, someTasks, tr } from './language'
 import { Modal } from './ui'
 import './settings.css'
 
-const count = (n: number, label: string) => n.toLocaleString() + ' ' + label + (n === 1 ? '' : 's')
-const when = (copy: Backup) => new Date(copy.time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
-const message = (e: unknown) => String(e instanceof Error ? e.message : e).replace(/^Error invoking remote method .*?: Error: /, '')
+const when = (copy: Backup) => new Date(copy.time).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'medium' })
 
 export function Backups({ close, restore, recovery = false }: {
   close: () => void
@@ -29,7 +28,7 @@ export function Backups({ close, restore, recovery = false }: {
           if (active) setCopies(all)
         }
       } catch (e) {
-        if (active) setError(message(e))
+        if (active) setError(explain(e))
       }
     }
     void load()
@@ -45,19 +44,19 @@ export function Backups({ close, restore, recovery = false }: {
     try {
       const copy = await window.fold!.chooseBackup()
       if (copy) choose(copy)
-    } catch (e) { setError(message(e)) }
+    } catch (e) { setError(explain(e)) }
   }
   const apply = () => {
     if (!selected || !preview) return
     try { restore(selected.name, preview.token) }
-    catch (e) { setError(message(e)) }
+    catch (e) { setError(explain(e)) }
   }
   return (
-    <Modal title="Restore backup" close={close} className="preferences backups">
+    <Modal title={tr('Restore backup')} close={close} className="preferences backups">
       <header>
-        {selected && <button className="icon" aria-label="All backups" onClick={() => choose()}><ChevronLeft size={15} /></button>}
-        <h2>{selected ? 'Restore this backup?' : 'Restore backup'}</h2>
-        <button className="icon" aria-label="Close backups" onClick={close}><X size={16} /></button>
+        {selected && <button className="icon" aria-label={tr('All backups')} onClick={() => choose()}><ChevronLeft size={15} /></button>}
+        <h2>{tr(selected ? 'Restore this backup?' : 'Restore backup')}</h2>
+        <button className="icon" aria-label={tr('Close backups')} onClick={close}><X size={16} /></button>
       </header>
       <div className="preferences-body">
         {error && <p role="alert">{error}</p>}
@@ -69,29 +68,32 @@ export function Backups({ close, restore, recovery = false }: {
             <ChevronRight size={14} />
           </button>
         ))}
-        {!selected && !copies?.length && !error && <p>{copies ? 'No backups yet. Fold keeps up to 24 previous versions as you work.' : 'Looking for backups…'}</p>}
+        {!selected && !copies?.length && !error && <p>{tr(copies ? 'No backups yet. Fold keeps up to 24 previous versions as you work.' : 'Looking for backups…')}</p>}
         {selected && (
           <div className="preview">
             <strong>{when(selected)}</strong>
             {selected.source && <p>{selected.source}</p>}
             {preview ? (
               <>
-                <div className="stats">{count(preview.tasks, 'task')} · {count(preview.lists.length, 'list')} · {count(preview.attachments, 'attachment')}</div>
-                <p>{['Inbox', ...preview.lists].join(' · ')}</p>
-                <p>This replaces all lists, tasks, notes and Trash, and clears Undo. {
-                  recovery ? 'The unreadable files will be preserved in your library folder.' :
-                  'Fold will save a backup of your current library first.'
-                }</p>
+                <div className="stats">{[
+                  someTasks(preview.tasks),
+                  tr(preview.lists.length === 1 ? '1 list' : '{n} lists', { n: preview.lists.length.toLocaleString() }),
+                  tr(preview.attachments === 1 ? '1 attachment' : '{n} attachments', { n: preview.attachments.toLocaleString() }),
+                ].join(' · ')}</div>
+                <p>{[tr('Inbox'), ...preview.lists].join(' · ')}</p>
+                <p>{tr(recovery
+                  ? 'This replaces all lists, tasks, notes and Trash, and clears Undo. The unreadable files will be preserved in your library folder.'
+                  : 'This replaces all lists, tasks, notes and Trash, and clears Undo. Fold will save a backup of your current library first.')}</p>
               </>
-            ) : !error && <p>Checking tasks and attachments…</p>}
+            ) : !error && <p>{tr('Checking tasks and attachments…')}</p>}
           </div>
         )}
       </div>
       <footer>
-        {!selected && <button className="btn" onClick={browse}>Choose exported library…</button>}
+        {!selected && <button className="btn" onClick={browse}>{tr('Choose exported library…')}</button>}
         <span />
-        <button className="btn" onClick={close}>Cancel</button>
-        {selected && <button className="btn solid" disabled={!preview} onClick={apply}>Restore backup</button>}
+        <button className="btn" onClick={close}>{tr('Cancel')}</button>
+        {selected && <button className="btn solid" disabled={!preview} onClick={apply}>{tr('Restore backup')}</button>}
       </footer>
     </Modal>
   )

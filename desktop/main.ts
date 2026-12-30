@@ -1,5 +1,6 @@
 import { installMenu } from './menu'
 import { readKeys } from '../src/shortcuts'
+import { explain, languageOf, setLanguage, tr } from '../src/language'
 import {
   app,
   BrowserWindow,
@@ -68,9 +69,9 @@ function registerStorage(library: StorageClient) {
   ipcMain.handle('library:choose-backup', async (e) => {
     check(e)
     const choice = await dialog.showOpenDialog(window!, {
-      title: 'Choose Fold.json from an exported library',
-      buttonLabel: 'Preview',
-      filters: [{ name: 'Fold library', extensions: ['json'] }],
+      title: tr('Choose Fold.json from an exported library'),
+      buttonLabel: tr('Preview'),
+      filters: [{ name: tr('Fold library'), extensions: ['json'] }],
       properties: ['openFile'],
     })
     if (choice.canceled) return null
@@ -84,8 +85,9 @@ function registerStorage(library: StorageClient) {
     check(e)
     return library.call('copyFile', id)
   })
-  ipcMain.on('window:keys', (e, keys) => {
+  ipcMain.on('window:menu', (e, keys, language) => {
     if (e.sender !== window?.webContents || e.senderFrame?.url !== page) return
+    setLanguage(language)
     installMenu(sendCommand, readKeys(keys))
   })
   ipcMain.on('window:recording', (e, active) => {
@@ -115,14 +117,14 @@ function registerStorage(library: StorageClient) {
     const { file } = await library.call('asset', id)
     if (/\.(png|jpe?g|heic|gif|webp|pdf|bmp|avif|txt|md|mp4|mov|wav|mp3)$/i.test(file)) {
       const result = await shell.openPath(file)
-      if (result) throw new Error(result)
+      if (result) throw new Error('Couldn’t open this file.')
     } else shell.showItemInFolder(file)
   })
   ipcMain.handle('library:export', async (e, data) => {
     check(e)
     const choice = await dialog.showOpenDialog(window!, {
-      title: 'Save a copy of your library',
-      buttonLabel: 'Export here',
+      title: tr('Save a copy of your library'),
+      buttonLabel: tr('Export here'),
       properties: ['openDirectory', 'createDirectory'],
     })
     if (choice.canceled) return false
@@ -165,6 +167,8 @@ function showWindow() {
       contextIsolation: true,
       sandbox: true,
       webviewTag: false,
+      // The date field follows Fold's language, not the system's.
+      enableBlinkFeatures: 'LangAttributeAwareFormControlUI',
     },
   })
   window = win
@@ -192,9 +196,9 @@ function showWindow() {
   win.webContents.on('will-prevent-unload', (e) => {
     const discard = dialog.showMessageBoxSync(win, {
       type: 'warning',
-      message: 'Fold could not save your latest changes.',
-      detail: 'You can return to the app and export a copy before closing.',
-      buttons: ['Stay in Fold', 'Discard changes'],
+      message: tr('Fold could not save your latest changes.'),
+      detail: tr('You can return to the app and export a copy before closing.'),
+      buttons: [tr('Stay in Fold'), tr('Discard changes')],
       cancelId: 0,
       defaultId: 0,
     })
@@ -202,7 +206,7 @@ function showWindow() {
     else quitting = false
   })
   if (!backgroundTest) win.once('ready-to-show', () => win.show())
-  win.loadURL(page).catch((err) => dialog.showErrorBox('Could not open Fold', message(err)))
+  win.loadURL(page).catch((err) => dialog.showErrorBox(tr('Could not open Fold'), explain(err)))
 }
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
@@ -218,6 +222,7 @@ else {
   app
     .whenReady()
     .then(() => {
+      setLanguage(languageOf(app.getLocale()))
       if (mac && backgroundTest) app.setActivationPolicy('accessory')
       session.defaultSession.setPermissionRequestHandler((_web, _perm, reply) => reply(false))
       session.defaultSession.setPermissionCheckHandler(() => false)
@@ -227,7 +232,7 @@ else {
       app.on('activate', showWindow)
     })
     .catch((error) => {
-      dialog.showErrorBox('Could not start Fold', message(error))
+      dialog.showErrorBox(tr('Could not start Fold'), explain(error))
       app.quit()
     })
 }

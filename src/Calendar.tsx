@@ -1,13 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { INBOX, day, statusOf, type Task } from './model'
+import { INBOX, statusOf, type Task } from './model'
 import { useApi } from './api'
 import { previewDates, type DatePreview } from './batch'
 import { calendarWeeks, hiddenCount, monthStart, shown, type WeekBar } from './calendarLayout'
-import { shortRange } from './dates'
+import { longDay, monthName, shortRange, weekdays } from './dates'
 import { press, type Point } from './drag'
 import { dates, editSpan, iso, ordinal, spanFor, type DragMode, type Span } from './dateSpans'
+import { tr } from './language'
 import { capture, play } from './motion'
 import { createTask, uid } from './operations'
 import { ColorKey, keepFocus, meaning, Popover, Rename } from './ui'
@@ -15,7 +16,6 @@ import './calendar.css'
 
 const LANE = 23
 const TOP = 30
-const monthName = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })
 
 /** A new task, from the first day you press until it has a name. */
 interface Draft {
@@ -164,12 +164,12 @@ export function Calendar() {
         ) : before ? null : draft!.naming ? (
           <Rename
             value=""
-            label="New task"
+            label={tr('New task')}
             save={(title) => api.addTask(INBOX, title, { id: t.id, first, patch: dates(draft!.span) })}
             close={() => show(null)}
           />
         ) : (
-          <span className="unnamed">New task</span>
+          <span className="unnamed">{tr('New task')}</span>
         )}
       </div>
     )
@@ -179,17 +179,17 @@ export function Calendar() {
     <div className="calendar">
       {api.slot && createPortal(
         <>
-          <h1 className="month">{monthName.format(day(month))}</h1>
-          <button className="icon" aria-label="Previous month" onClick={() => navigate(monthStart(month, -1))}><ChevronLeft size={18} /></button>
-          <button className="icon" aria-label="Next month" onClick={() => navigate(monthStart(month, 1))}><ChevronRight size={18} /></button>
-          {month !== monthStart(today) && <button className="btn quiet" onClick={() => navigate(monthStart(today))}>Today</button>}
+          <h1 className="month">{monthName(month)}</h1>
+          <button className="icon" aria-label={tr('Previous month')} onClick={() => navigate(monthStart(month, -1))}><ChevronLeft size={18} /></button>
+          <button className="icon" aria-label={tr('Next month')} onClick={() => navigate(monthStart(month, 1))}><ChevronRight size={18} /></button>
+          {month !== monthStart(today) && <button className="btn quiet" onClick={() => navigate(monthStart(today))}>{tr('Today')}</button>}
           <div className="space" />
           <ColorKey plain />
         </>,
         api.slot,
       )}
       <div className="weekdays">
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d}>{d}</span>)}
+        {weekdays('short').map((d) => <span key={d}>{d}</span>)}
       </div>
       <div className="weeks" ref={grid} key={month} onMouseDown={keepFocus}>
         {weeks.map((week) => (
@@ -227,8 +227,8 @@ export function Calendar() {
         ))}
       </div>
       {more && (
-        <Popover anchor={more.anchor} close={() => setMore(null)} className="menu day-menu" label="All tasks this day">
-          <h3>{day(more.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</h3>
+        <Popover anchor={more.anchor} close={() => setMore(null)} className="menu day-menu" label={tr('All tasks this day')}>
+          <h3>{longDay(more.date)}</h3>
           {tasks.filter((t) => t.date! <= more.date && (t.endDate ?? t.date!) >= more.date).map((t) => (
             <button
               key={t.id}

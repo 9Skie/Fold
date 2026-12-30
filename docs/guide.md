@@ -1,6 +1,6 @@
 # Using Fold
 
-[Overview](../README.md) · [Keyboard shortcuts](#keyboard-shortcuts) · [Storage and recovery](#storage-and-recovery)
+[Overview](../README.md) · [Keyboard shortcuts](#keyboard-shortcuts) · [Storage and recovery](#storage-and-recovery) · [中文](guide.zh-CN.md)
 
 Start with **Settings → Walkthrough** for a narrated tour. Click a chapter under the video to jump to it. Space pauses playback, the left and right arrows move five seconds, and Esc closes the player. The video uses Mac shortcuts. On Windows use Ctrl wherever you see ⌘.
 
@@ -59,7 +59,7 @@ The center is the list. The next ring holds its columns, followed by tasks and s
 
 Right-click a task in Today or Calendar to find it in its list or Inbox. Fold opens the relevant branch and highlights the task. Press Enter to open its details. Returning to the list later restores your previous view.
 
-Search matches list names, task titles, and note text. In **Settings** you can hide Today or Calendar and choose a light, dark, or system theme.
+Search matches list names, task titles, and note text. In **Settings** you can hide Today or Calendar, choose a light, dark, or system theme, and switch between English and Chinese.
 
 ## Task details and completion
 

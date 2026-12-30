@@ -2,13 +2,15 @@ import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, 
 import { useApi, type Api } from './api'
 import type { Attachment, Priority, TaskMap } from './model'
 import { duplicateTasks, moveSelected, moveToList, scheduleSelected, selectedBranches, shiftSelected, trashSelected, type Destination } from './batch'
+import { explain, someTasks, tr } from './language'
 import { completeTasks } from './operations'
+import { inLanguage } from './queries'
 import { actionFor, type Bindings } from './shortcuts'
 import type { Store } from './store'
 import { typing } from './useCommands'
 
 export const taskMarker = (id: string, marked: boolean) => ({
-  'data-task': id, 'data-marked': marked || undefined, 'aria-description': marked ? 'Selected' : undefined,
+  'data-task': id, 'data-marked': marked || undefined, 'aria-description': marked ? tr('Selected') : undefined,
 })
 
 const empty: ReadonlySet<string> = new Set()
@@ -110,12 +112,12 @@ export function useTaskSelection(
     return true
   }
   const reopen = !!ids.size && [...ids].every((id) => tasks.get(id)?.doneAt)
-  const count = ids.size + (ids.size === 1 ? ' task' : ' tasks')
-  const toggle = () => apply((d) => completeTasks(d, ids, !reopen), (reopen ? 'Reopened ' : 'Completed ') + count)
-  const remove = () => apply((d) => trashSelected(d, ids), 'Deleted ' + count)
+  const count = { tasks: someTasks(ids.size) }
+  const toggle = () => apply((d) => completeTasks(d, ids, !reopen), tr(reopen ? 'Reopened {tasks}' : 'Completed {tasks}', count))
+  const remove = () => apply((d) => trashSelected(d, ids), tr('Deleted {tasks}', count))
   const includes = (id: string) => ids.size > 1 && ids.has(id)
   const send = (id: string, listId: string) => {
-    const data = store.snapshot().data
+    const data = inLanguage(store.snapshot().data)
     const list = data.lists.find((l) => l.id === listId && !l.deletedAt)
     const task = store.task(id)
     if (!list || !task || task.deletedAt) return false
@@ -123,9 +125,10 @@ export function useTaskSelection(
     const moving = group ? ids : new Set([id])
     const open = picked && store.task(picked)
     const column = list.defaultSectionId && data.sections.find((s) => s.id === list.defaultSectionId)
+    const place = list.title + (column ? ' · ' + column.title : '')
     const moved = apply(
       (d) => moveToList(d, moving, listId),
-      (group ? 'Moved ' + count + ' to ' : 'Moved to ') + list.title + (column ? ' · ' + column.title : ''),
+      group ? tr('Moved {tasks} to {place}', { ...count, place }) : tr('Moved to {place}', { place }),
     )
     if (moved && open && store.task(open.id)?.sectionId !== open.sectionId) show(null)
     return moved
@@ -133,12 +136,12 @@ export function useTaskSelection(
   const move = (to: string, target?: Destination, also?: Parameters<Api['edit']>[0]) => apply((d) => {
     moveSelected(d, ids, to, target)
     also?.(d)
-  }, 'Moved ' + count)
+  }, tr('Moved {tasks}', count))
   const priority = (value: Priority) => apply((d) => {
     for (const t of d.tasks) if (ids.has(t.id)) t.priority = value
-  }, 'Updated ' + count)
-  const shift = (days: number) => apply((d) => shiftSelected(d, ids, days), 'Moved scheduled tasks')
-  const schedule = (date: string | null) => apply((d) => scheduleSelected(d, ids, date), 'Updated ' + count)
+  }, tr('Updated {tasks}', count))
+  const shift = (days: number) => apply((d) => shiftSelected(d, ids, days), tr('Moved scheduled tasks'))
+  const schedule = (date: string | null) => apply((d) => scheduleSelected(d, ids, date), tr('Updated {tasks}', count))
 
   const duplicate = async (id?: string) => {
     if (copying) return
@@ -167,9 +170,9 @@ export function useTaskSelection(
       if (!committed) return
       clear()
       if (copies.length === 1) show(copies[0])
-      say(copies.length === 1 ? 'Duplicated task' : 'Duplicated ' + copies.length + ' tasks', true)
+      say(copies.length === 1 ? tr('Duplicated task') : tr('Duplicated {tasks}', { tasks: someTasks(copies.length) }), true)
     } catch (e) {
-      say('Couldn’t duplicate. ' + (e as Error).message.replace(/^Error invoking remote method .*?: Error: /, ''))
+      say(tr('Couldn’t duplicate. {why}', { why: explain(e) }))
     } finally {
       if (!committed) await Promise.allSettled([...files.values()].map((file) => window.fold!.discardUpload(file.id)))
       setCopying(false)

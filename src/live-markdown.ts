@@ -5,6 +5,7 @@ import { markdown } from '@codemirror/lang-markdown'
 import { GFM, type MarkdownConfig } from '@lezer/markdown'
 import type { SyntaxNode } from '@lezer/common'
 import type { Attachment } from './model'
+import { tr } from './language'
 import { attachmentUrl, isImage as imageAttachment } from './note-text'
 
 // Decorations leave the Markdown source untouched. Nothing from a note is
@@ -40,7 +41,7 @@ class Rendered extends WidgetType {
 }
 
 function editableWidget(view: EditorView, el:HTMLElement) {
-  el.title = 'Click to edit Markdown'
+  el.title = tr('Click to edit Markdown')
   el.addEventListener('mousedown', e => {
     e.preventDefault()
     const anchor = view.posAtDOM(el)
@@ -92,7 +93,7 @@ function noteCheck(view:EditorView, checked:boolean) {
   const input = marker.appendChild(document.createElement('input'))
   input.type = 'checkbox'
   input.checked = checked
-  input.setAttribute('aria-label','Note checklist item')
+  input.setAttribute('aria-label',tr('Note checklist item'))
   input.addEventListener('change', () => {
     const start = view.posAtDOM(marker)
     const from = start + view.state.sliceDoc(start,start+40).indexOf('[') + 1
@@ -127,7 +128,7 @@ function link(view:EditorView, name:string, url:string, image:boolean, file:Atta
   if (file) {
     const button = document.createElement('button')
     button.type = 'button'
-    button.title = 'Open ' + file.name
+    button.title = tr('Open {file}', { file: file.name })
     button.className = 'note-file'
     if (image && imageAttachment(file)) {
       button.className = 'note-image'

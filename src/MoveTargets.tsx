@@ -1,4 +1,5 @@
 import { useApi } from './api'
+import { tr } from './language'
 import { INBOX } from './model'
 
 /** The selection bar can move tasks to a specific column. */
@@ -14,7 +15,7 @@ export function MoveTargets({ move }: { move: (sectionId: string) => void }) {
             {l.id !== INBOX && <div className="places-list">{l.title}</div>}
             {columns.map((s) => (
               <button key={s.id} className="menu-item" onClick={() => move(s.id)}>
-                {l.id === INBOX ? 'Inbox' : s.title}
+                {l.id === INBOX ? tr('Inbox') : s.title}
               </button>
             ))}
           </div>

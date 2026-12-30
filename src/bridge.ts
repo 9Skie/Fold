@@ -1,5 +1,6 @@
 import type { Bindings } from './shortcuts'
 import type { Changes } from './changes'
+import { type Language } from './language'
 import type { Attachment, Data } from './model'
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string }
@@ -23,7 +24,8 @@ export interface Bridge {
   exportLibrary(data: Data): Promise<boolean>
   /** The window behind the page, seen while resizing. */
   background(color: string): void
-  setKeys(keys: Bindings): void
+  /** The menu bar shows the same shortcuts, in the same language. */
+  setMenu(keys: Bindings, language: Language): void
   recording(active: boolean): void
   onCommand(listener: (action: string) => void): () => void
 }

@@ -240,7 +240,7 @@ body > .drop-line { transition-property: top, left, width, opacity; }
 .page .cards > .node { background-color: transparent; }
 /* Keeps the space above the heading inside, so a group that leaves stays where it was. */
 .page section { display: flow-root; }
-.page .group { color: var(--text-3); font-size: 12.5px; font-weight: 510; margin: 22px 0 4px 22px; }
+.page .group { color: var(--text-3); font-size: 12.5px; font-weight: var(--medium); margin: 22px 0 4px 22px; }
 .page .row .place { color: var(--text-3); font-size: 12.5px; flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* On hover its end makes room for the button. */
 .row:not(.trash-row) .place { mask: linear-gradient(to left, transparent 22px, #000 44px) right -44px top 0 / calc(100% + 44px) 100% no-repeat; transition: mask-position 120ms; }

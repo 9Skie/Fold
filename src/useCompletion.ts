@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Api } from './api'
+import { tr } from './language'
 import { branch, toggleCompletion } from './operations'
 import type { Store } from './store'
 
@@ -45,7 +46,7 @@ export function useCompletion(
     if (!edit((d) => toggleCompletion(d, id))) return
     const family = branch(store.snapshot().data.tasks, id)
     setPicked((now) => (now && family.has(now) ? null : now))
-    say(job.done ? 'Completed' : 'Moved back to your list', true)
+    say(tr(job.done ? 'Completed' : 'Moved back to your list'), true)
   }
   const toggle = (id: string) => {
     if (cancel(id)) return

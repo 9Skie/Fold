@@ -4,6 +4,7 @@ import { CalendarDays, ChevronRight, Copy, Flag, Link2, Maximize2, Minimize2, Pl
 import type { TaskMap, Priority, Task } from './model'
 import { Dependencies } from './TaskDependencies'
 import { useApi } from './api'
+import { tr, type Label } from './language'
 import { GroupPanel } from './GroupPanel'
 import { shortRange } from './dates'
 import { Chip, Finished, Progress, Title } from './PanelFields'
@@ -24,7 +25,7 @@ function ancestors(tasks: TaskMap, task: Task) {
 }
 
 type ChipName = 'date' | 'priority' | 'deps'
-const levels: { value: Priority; label: string }[] = [
+const levels: { value: Priority; label: Label }[] = [
   { value: 3, label: 'High' },
   { value: 2, label: 'Medium' },
   { value: 1, label: 'Low' },
@@ -57,7 +58,8 @@ function TaskPanel({ task, wide, setWide }: { task: Task; wide: boolean; setWide
     <aside
       ref={panel}
       className={'panel' + (dropping ? ' dropping' : '')}
-      aria-label="Task"
+      data-drop={tr('Drop to add to the note')}
+      aria-label={tr('Task')}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
@@ -82,7 +84,7 @@ function TaskPanel({ task, wide, setWide }: { task: Task; wide: boolean; setWide
       }}
     >
       <header className="panel-bar">
-        <nav className="crumbs" aria-label="Where this task is">
+        <nav className="crumbs" aria-label={tr('Where this task is')}>
           <span className="location">{api.place(task.sectionId).name}</span>
           {ancestors(api.taskById, task).map((p) => (
             <span key={p.id}>
@@ -91,17 +93,17 @@ function TaskPanel({ task, wide, setWide }: { task: Task; wide: boolean; setWide
             </span>
           ))}
         </nav>
-        <button className="icon" title={wide ? 'Shrink' : 'Expand'} aria-label={wide ? 'Shrink' : 'Expand'} onClick={() => setWide(!wide)}>
+        <button className="icon" title={tr(wide ? 'Shrink' : 'Expand')} aria-label={tr(wide ? 'Shrink' : 'Expand')} onClick={() => setWide(!wide)}>
           {wide ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
         </button>
-        <button className="icon" title={'Duplicate  ' + displayKey(api.keys.duplicate)} aria-label="Duplicate task"
+        <button className="icon" title={tr('Duplicate') + '  ' + displayKey(api.keys.duplicate)} aria-label={tr('Duplicate task')}
           disabled={api.selection.copying} onClick={() => void api.selection.duplicate(task.id)}>
           <Copy size={15} />
         </button>
-        <button className="icon" title="Delete" aria-label="Delete task" onClick={() => api.trash(task.id)}>
+        <button className="icon" title={tr('Delete')} aria-label={tr('Delete task')} onClick={() => api.trash(task.id)}>
           <Trash2 size={15} />
         </button>
-        <button className="icon" title="Close  Esc" aria-label="Close" onClick={() => api.open(null)}>
+        <button className="icon" title={tr('Close') + '  Esc'} aria-label={tr('Close')} onClick={() => api.open(null)}>
           <X size={17} />
         </button>
       </header>
@@ -120,7 +122,7 @@ function TaskPanel({ task, wide, setWide }: { task: Task; wide: boolean; setWide
               id={flip('date')}
               set={!!task.date}
               icon={<CalendarDays size={14} />}
-              label={shortRange(task, api.today) || 'Date'}
+              label={shortRange(task, api.today) || tr('Date')}
               {...chip('date')}
             />
             <Chip
@@ -133,14 +135,14 @@ function TaskPanel({ task, wide, setWide }: { task: Task; wide: boolean; setWide
                   style={{ color: task.priority ? `var(--p${task.priority})` : undefined }}
                 />
               }
-              label={task.priority ? levels.find((l) => l.value === task.priority)!.label : 'Priority'}
+              label={tr(task.priority ? levels.find((l) => l.value === task.priority)!.label : 'Priority')}
               {...chip('priority')}
             />
             <Chip
               id={flip('deps')}
               set={!!deps}
               icon={<Link2 size={14} />}
-              label={deps ? `${deps} ${deps === 1 ? 'dependency' : 'dependencies'}` : 'Dependencies'}
+              label={deps ? tr(deps === 1 ? '1 dependency' : '{n} dependencies', { n: deps }) : tr('Dependencies')}
               {...chip('deps')}
             />
           </div>
@@ -156,7 +158,7 @@ function TaskPanel({ task, wide, setWide }: { task: Task; wide: boolean; setWide
                 <Adder
                   className="sub add"
                   icon={<Plus size={16} strokeWidth={1.8} />}
-                  placeholder="Add subtask"
+                  placeholder={tr('Add subtask')}
                   add={(text) => api.addTask(task.sectionId, text, { parentId: task.id })}
                 />
               </div>
@@ -167,10 +169,10 @@ function TaskPanel({ task, wide, setWide }: { task: Task; wide: boolean; setWide
         </div>
       </div>
       {open?.chip === 'date' && (
-        <Popover anchor={open.anchor} close={close} label="Date"><DatePicker task={task} /></Popover>
+        <Popover anchor={open.anchor} close={close} label={tr('Date')}><DatePicker task={task} /></Popover>
       )}
       {open?.chip === 'priority' && (
-        <Popover anchor={open.anchor} close={close} label="Priority" className="menu narrow">
+        <Popover anchor={open.anchor} close={close} label={tr('Priority')} className="menu narrow">
           {levels.map((l) => (
             <button
               key={l.value}
@@ -181,14 +183,14 @@ function TaskPanel({ task, wide, setWide }: { task: Task; wide: boolean; setWide
               }}
             >
               <Flag size={14} fill={l.value ? 'currentColor' : 'none'} style={{ color: l.value ? `var(--p${l.value})` : undefined }} />
-              {l.label}
+              {tr(l.label)}
               {task.priority === l.value && <span className="end">✓</span>}
             </button>
           ))}
         </Popover>
       )}
       {open?.chip === 'deps' && (
-        <Popover anchor={open.anchor} close={close} label="Dependencies"><Dependencies task={task} /></Popover>
+        <Popover anchor={open.anchor} close={close} label={tr('Dependencies')}><Dependencies task={task} /></Popover>
       )}
     </aside>
   )

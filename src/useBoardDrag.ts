@@ -3,6 +3,7 @@ import { useApi } from './api'
 import type { useCardNavigation } from './cardNavigation'
 import { boardSpot, scrollBoard } from './boardDrop'
 import { press, type Point } from './drag'
+import { someTasks } from './language'
 import { INBOX, type Task } from './model'
 import { draggedIds, marker, pickUp, pickUpName, useDrop, type Spot } from './moving'
 /* Dragging a task: drop between two tasks to reorder, or onto one to nest it. */
@@ -24,7 +25,7 @@ export function useBoardDrag(cards: ReturnType<typeof useCardNavigation>) {
         moving = draggedIds(api, task)
         const group = api.selection.includes(task.id)
         if (task.sectionId === INBOX) {
-          held = pickUpName(node, group ? api.selection.ids.size + ' tasks' : task.title)
+          held = pickUpName(node, group ? someTasks(api.selection.ids.size) : task.title)
         } else {
           held = pickUp(e, node)
           if (group) held.ghost.dataset.count = String(api.selection.ids.size)

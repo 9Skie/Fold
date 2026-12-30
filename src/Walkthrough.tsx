@@ -1,17 +1,25 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { Pause, Play, Volume2, VolumeX, X } from 'lucide-react'
-import video from './walkthrough.mp4'
-import { length, sections } from './walkthrough.json'
+import english from './walkthrough.mp4'
+import englishParts from './walkthrough.json'
+import chinese from './walkthrough.zh-CN.mp4'
+import chineseParts from './walkthrough.zh-CN.json'
 import { clamp } from './dateSpans'
-import { isWindows } from './shortcuts'
+import { locale, tr } from './language'
+import { displayKey, isWindows } from './shortcuts'
 import { Modal } from './ui'
 import './walkthrough.css'
 
-const seconds = Math.round(length)
-export const duration = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+/** It was filmed once in each language. */
+const tour = () => locale() === 'zh-CN' ? { video: chinese, ...chineseParts } : { video: english, ...englishParts }
+export const duration = () => {
+  const seconds = Math.round(tour().length)
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
 
 /** A short film of everything Fold does. The bar under it has a part for each section, to go straight there. */
 export function Walkthrough({ close }: { close: () => void }) {
+  const { video, length, sections } = tour()
   const film = useRef<HTMLVideoElement>(null)
   const [at, setAt] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -43,7 +51,7 @@ export function Walkthrough({ close }: { close: () => void }) {
     return () => window.removeEventListener('keydown', key, true)
   }, [])
   return (
-    <Modal title="Walkthrough" close={close} className="walkthrough">
+    <Modal title={tr('Walkthrough')} close={close} className="walkthrough">
       <video
         ref={film}
         src={video}
@@ -54,9 +62,9 @@ export function Walkthrough({ close }: { close: () => void }) {
         onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => setAt(e.currentTarget.currentTime)}
       />
-      <button className="icon close" title="Close  Esc" aria-label="Close walkthrough" onClick={close}><X size={16} /></button>
+      <button className="icon close" title={tr('Close') + '  Esc'} aria-label={tr('Close walkthrough')} onClick={close}><X size={16} /></button>
       <div className="chapters">
-        <button className="icon" aria-label={playing ? 'Pause' : 'Play'} title={(playing ? 'Pause' : 'Play') + '  Space'} onClick={toggle}>
+        <button className="icon" aria-label={tr(playing ? 'Pause' : 'Play')} title={tr(playing ? 'Pause' : 'Play') + '  ' + displayKey('Space')} onClick={toggle}>
           {playing ? <Pause size={17} fill="currentColor" strokeWidth={0} /> : <Play size={17} fill="currentColor" strokeWidth={0} />}
         </button>
         {sections.map((s, i) => {
@@ -76,11 +84,11 @@ export function Walkthrough({ close }: { close: () => void }) {
             </button>
           )
         })}
-        <button className="icon" aria-label={quiet ? 'Sound on' : 'Sound off'} title={quiet ? 'Sound on' : 'Sound off'} onClick={() => setQuiet(!quiet)}>
+        <button className="icon" aria-label={tr(quiet ? 'Sound on' : 'Sound off')} title={tr(quiet ? 'Sound on' : 'Sound off')} onClick={() => setQuiet(!quiet)}>
           {quiet ? <VolumeX size={17} /> : <Volume2 size={17} />}
         </button>
       </div>
-      {isWindows && <p className="walkthrough-keys">Use Ctrl on Windows wherever the video shows ⌘.</p>}
+      {isWindows && <p className="walkthrough-keys">{tr('Use Ctrl on Windows wherever the video shows ⌘.')}</p>}
     </Modal>
   )
 }

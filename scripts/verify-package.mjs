@@ -14,11 +14,9 @@ export function verifyPackage(bundle, pkg, windows) {
   assert.deepEqual(paths.filter((p) => !p.startsWith('dist/assets/')).sort(), expected.sort())
   const manifest = JSON.parse(extractFile(archive, 'package.json').toString())
   for (const key of ['version', 'main', 'productName', 'license']) assert.equal(manifest[key], pkg[key])
-  const movie = paths.find((p) => p.endsWith('.mp4'))
-  assert.ok(
-    movie && extractFile(archive, path.normalize(movie)).equals(fs.readFileSync('src/walkthrough.mp4')),
-    'Walkthrough missing or stale',
-  )
+  const movies = paths.filter((p) => p.endsWith('.mp4')).map((p) => extractFile(archive, path.normalize(p)))
+  for (const movie of ['src/walkthrough.mp4', 'src/walkthrough.zh-CN.mp4'])
+    assert.ok(movies.some((m) => m.equals(fs.readFileSync(movie))), movie + ' is missing or stale')
   assert.ok(fs.readFileSync(path.join(resources, 'LICENSE')).equals(fs.readFileSync('LICENSE')))
   const notices = fs.readFileSync(path.join(resources, 'THIRD_PARTY_LICENSES.md'), 'utf8')
   for (const name of Object.keys(pkg.dependencies))

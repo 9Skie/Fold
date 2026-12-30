@@ -1,19 +1,20 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
 import { RotateCcw, Search, X } from 'lucide-react'
 import { chord, commandIds, commands, conflict, defaultKeys, displayKey, groups, readKeys, type Bindings, type Command } from './shortcuts'
+import { tr, type Language } from './language'
 import { Modal } from './ui'
 import './settings.css'
 
 const storageKey = 'fold-shortcuts'
-export function useShortcuts() {
+export function useShortcuts(language: Language) {
   const [keys, setKeys] = useState(() => {
     try { return readKeys(JSON.parse(localStorage.getItem(storageKey) || '{}')) }
     catch { return { ...defaultKeys } }
   })
   useEffect(() => {
     localStorage.setItem(storageKey, JSON.stringify(keys))
-    window.fold?.setKeys(keys)
-  }, [keys])
+    window.fold?.setMenu(keys, language)
+  }, [keys, language])
   return { keys, setKeys }
 }
 
@@ -26,9 +27,11 @@ export function ShortcutSettings({ keys, change, close }: {
   const [query, setQuery] = useState('')
   const [message, setMessage] = useState('')
   const filter = query.trim().toLowerCase()
-  const showSelection = ['select multiple tasks', 'multi-selection', 'bulk edit', 'drag and drop', 'undo', 'shift-click', 'command-click', 'ctrl-click']
-    .some((term) => term.includes(filter))
-  const matches = commandIds.filter((id) => commands[id].slice(0, 2).join(' ').toLowerCase().includes(filter))
+  const showSelection = tr('select multiple tasks, multi-selection, bulk edit, drag and drop, undo, shift-click, command-click, ctrl-click').includes(filter)
+  const matches = commandIds.filter((id) => {
+    const [group, label] = commands[id]
+    return `${tr(group)} ${tr(label)}`.toLowerCase().includes(filter)
+  })
   const assign = (id: Command, key: string) => {
     const problem = conflict(keys, id, key)
     setMessage(problem)
@@ -59,46 +62,46 @@ export function ShortcutSettings({ keys, change, close }: {
   }, [recording, keys])
   const stop = () => { setRecording(null); setMessage('') }
   return (
-    <Modal title="Keyboard shortcuts" close={close} className="preferences shortcuts">
+    <Modal title={tr('Keyboard shortcuts')} close={close} className="preferences shortcuts">
       <header>
-        <h2>Keyboard shortcuts</h2>
-        <button className="icon" aria-label="Close shortcuts" onClick={close}><X size={16} /></button>
+        <h2>{tr('Keyboard shortcuts')}</h2>
+        <button className="icon" aria-label={tr('Close shortcuts')} onClick={close}><X size={16} /></button>
       </header>
       <label className="settings-find">
         <Search size={15} />
-        <input type="search" placeholder="Find an action" aria-label="Find an action" value={query}
+        <input type="search" placeholder={tr('Find an action')} aria-label={tr('Find an action')} value={query}
           onFocus={stop} onChange={(e) => setQuery(e.currentTarget.value)} />
       </label>
-      <div className="bindings columns"><span>Action</span><span>Default</span><span>Shortcut</span></div>
+      <div className="bindings columns"><span>{tr('Action')}</span><span>{tr('Default')}</span><span>{tr('Shortcut')}</span></div>
       <div className="preferences-body">
         {showSelection && (
-          <section className="selection-help" aria-label="Selecting multiple tasks">
-            <h3>Select multiple tasks</h3>
-            <p>{displayKey('Mod')}-click task titles to add or remove them. Shift-click to select a range.</p>
-            <p>Drag one selected task to move the group, or use the bar at the bottom to edit them together.
-              {' '}{displayKey(keys.undo)} undoes the whole change.</p>
+          <section className="selection-help" aria-label={tr('Selecting multiple tasks')}>
+            <h3>{tr('Select multiple tasks')}</h3>
+            <p>{tr('{key}-click task titles to add or remove them. Shift-click to select a range.', { key: displayKey('Mod') })}</p>
+            <p>{tr('Drag one selected task to move the group, or use the bar at the bottom to edit them together. {key} undoes the whole change.', { key: displayKey(keys.undo) })}</p>
           </section>
         )}
         {groups.map((group) => {
           const rows = matches.filter((id) => commands[id][0] === group)
           if (!rows.length) return null
           return (
-            <section key={group} aria-label={group}>
-              <h3>{group}</h3>
+            <section key={group} aria-label={tr(group)}>
+              <h3>{tr(group)}</h3>
               {rows.map((id) => {
-                const [, label, original] = commands[id]
+                const [, name, original] = commands[id]
+                const label = tr(name)
                 const on = recording === id
                 return (
                   <div key={id} className="bindings" data-command={id}>
                     <span>{label}</span>
                     <span className="default-key">{displayKey(original)}</span>
-                    <button className="binding" aria-label={'Edit ' + label} aria-pressed={on}
+                    <button className="binding" aria-label={tr('Edit {action}', { action: label })} aria-pressed={on}
                       onClick={() => { setMessage(''); setRecording(on ? null : id) }}
                       onBlur={() => { if (on) stop() }}>
-                      {on ? 'Press keys…' : displayKey(keys[id])}
+                      {on ? tr('Press keys…') : displayKey(keys[id])}
                     </button>
                     {keys[id] !== original && (
-                      <button className="icon small" title="Reset to default" aria-label={'Reset ' + label}
+                      <button className="icon small" title={tr('Reset to default')} aria-label={tr('Reset {action}', { action: label })}
                         onClick={() => assign(id, original)}><RotateCcw size={13} /></button>
                     )}
                   </div>
@@ -107,13 +110,13 @@ export function ShortcutSettings({ keys, change, close }: {
             </section>
           )
         })}
-        {!matches.length && !showSelection && <p>No matching actions</p>}
+        {!matches.length && !showSelection && <p>{tr('No matching actions')}</p>}
       </div>
       <footer>
         {message ? <span role="alert">{message}</span> :
-          <span>{recording ? 'Esc cancels recording.' : 'Click a shortcut to change it.'}</span>}
-        <button className="btn" onClick={() => { stop(); change({ ...defaultKeys }) }}>Reset all</button>
-        <button className="btn solid" onClick={close}>Done</button>
+          <span>{tr(recording ? 'Esc cancels recording.' : 'Click a shortcut to change it.')}</span>}
+        <button className="btn" onClick={() => { stop(); change({ ...defaultKeys }) }}>{tr('Reset all')}</button>
+        <button className="btn solid" onClick={close}>{tr('Done')}</button>
       </footer>
     </Modal>
   )

@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type MouseEvent } from 'react'
 import type { Api } from './api'
 import { cancelGesture } from './drag'
+import { explain, tr, type Label } from './language'
 import { INBOX, dateKey, indexTasks, type Data, type View } from './model'
 import { capture, fadeAway, play, revealRow } from './motion'
 import { blank, createList, createSection, emptyTrash, insertTask, trashItem } from './operations'
 import { summarize } from './progress'
-import { indexPlaces } from './queries'
+import { inLanguage, indexPlaces } from './queries'
 import { useShortcuts } from './ShortcutSettings'
 import { Store } from './store'
 import { useCompletion } from './useCompletion'
 import { usePreferences } from './usePreferences'
 import { taskId, useTaskSelection } from './useTaskSelection'
 
-const titles: Record<string, string> = { today: 'Today', calendar: 'Calendar', completed: 'Completed', trash: 'Trash' }
+const titles: Record<string, Label> = { today: 'Today', calendar: 'Calendar', completed: 'Completed', trash: 'Trash' }
 type Destination = { page: string; reveal?: string }
 
 function useListRows(data: Data, listId?: string) {
@@ -29,9 +30,11 @@ function useListRows(data: Data, listId?: string) {
 // Coordinates navigation, edits and undo across all the views of one library.
 export function useWorkspace(initial: Data | null, close: () => void) {
   const [store] = useState(() => new Store(initial ?? blank()))
-  const { data, error, revision } = useSyncExternalStore(store.subscribe, store.workspace)
+  const { data: library, error, revision } = useSyncExternalStore(store.subscribe, store.workspace)
   const { prefs, pref } = usePreferences()
-  const { keys, setKeys } = useShortcuts()
+  const { language } = prefs
+  const data = useMemo(() => inLanguage(library), [library, language])
+  const { keys, setKeys } = useShortcuts(language)
   const [today, setToday] = useState(() => dateKey())
   const [destination, setDestination] = useState<Destination>(() => ({
     page: localStorage.getItem('fold-page') || INBOX,
@@ -85,7 +88,7 @@ export function useWorkspace(initial: Data | null, close: () => void) {
   }, [here])
 
   const say = (text: string, undo = false) => setToast({ text, undo: undo ? store.snapshot().revision : undefined, key: Date.now() })
-  const failed = (e: unknown) => say(e instanceof Error ? e.message : 'Something went wrong')
+  const failed = (e: unknown) => say(e instanceof Error ? explain(e) : tr('Something went wrong'))
   const go = (id: string, task?: string) => {
     cancelGesture()
     selection.clear()
@@ -162,6 +165,7 @@ export function useWorkspace(initial: Data | null, close: () => void) {
     data,
     live: store,
     keys,
+    language,
     taskById,
     place,
     groups: useMemo(() => summarize(data), [data.lists, data.tasks, data.sections]),
@@ -183,12 +187,13 @@ export function useWorkspace(initial: Data | null, close: () => void) {
     trash(id) {
       if (id === INBOX || data.lists.some((l) => l.defaultSectionId === id)) return
       if (selection.ids.has(id)) return selection.remove()
-      const kind = data.lists.some((l) => l.id === id) ? 'list' : data.sections.some((s) => s.id === id) ? 'column' : 'task'
-      const title = item(id)?.title
+      const kind = data.lists.some((l) => l.id === id) ? 'Deleted list “{title}”'
+        : data.sections.some((s) => s.id === id) ? 'Deleted column “{title}”' : 'Deleted “{title}”'
+      const { title } = item(id)!
       if (!edit((d) => trashItem(d, id))) return
       if (selected && !alive(selected, store.snapshot().data)) setPicked(null)
       if (here === id) go(INBOX)
-      say(kind === 'task' ? `Deleted “${title}”` : `Deleted ${kind} “${title}”`, true)
+      say(tr(kind, { title }), true)
     },
     update(id, patch) {
       try {
@@ -226,7 +231,7 @@ export function useWorkspace(initial: Data | null, close: () => void) {
   const exportCopy = async () => {
     try {
       completion.finishAll()
-      if (window.fold && (await window.fold.exportLibrary(store.snapshot().data))) say('Exported')
+      if (window.fold && (await window.fold.exportLibrary(store.snapshot().data))) say(tr('Exported'))
     } catch (e) {
       failed(e)
     }
@@ -248,7 +253,7 @@ export function useWorkspace(initial: Data | null, close: () => void) {
       const next = structuredClone(store.snapshot().data)
       emptyTrash(next)
       const warning = store.replace(next, true)
-      say(warning || 'Trash emptied')
+      say(warning ? explain(warning) : tr('Trash emptied'))
     } catch (e) {
       failed(e)
     }
@@ -258,12 +263,12 @@ export function useWorkspace(initial: Data | null, close: () => void) {
     cancelGesture()
     store.restore(name, token)
     go(INBOX)
-    say('Backup restored')
+    say(tr('Backup restored'))
   }
   return {
     api, store, error, prefs, pref, setKeys, setToday, finish: completion.finishAll,
     location: { here, list, custom, view, sections, tasks, go, show, showInList, reveal },
-    header: { bar, title: list?.title ?? titles[here], retitling, setRetitling },
+    header: { bar, title: list?.title ?? tr(titles[here]), retitling, setRetitling },
     panel: { wide, setWide },
     toast, canUndo: toast?.undo === revision && !completion.leaving.size, undo,
     exportCopy, restore, addList, empty,

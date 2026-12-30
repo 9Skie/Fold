@@ -1,5 +1,6 @@
 import type { Attachment } from './model'
 import { attachmentUrl } from './api'
+import { tr } from './language'
 
 export { attachmentUrl }
 
@@ -25,7 +26,7 @@ export function formatSelection(body: string, start: number, end: number, mark: 
   const selected = body.slice(start, end)
   const after = body.slice(end)
   if (mark === 'link') {
-    const label = selected || 'link'
+    const label = selected || tr('link')
     const target = url.replaceAll('(', '%28').replaceAll(')', '%29')
     const at = before.length + label.length + 3
     return {

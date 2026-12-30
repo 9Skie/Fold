@@ -1,5 +1,6 @@
 import type { TaskSelection } from './useTaskSelection'
 import type { Bindings } from './shortcuts'
+import { languageOf, type Language } from './language'
 import { createContext, use } from 'react'
 import type { Data, Patch, Placement, TaskMap } from './model'
 import type { Change, Store } from './store'
@@ -16,6 +17,7 @@ export interface Api {
   taskById: TaskMap
   place: ReturnType<typeof indexPlaces>
   keys: Bindings
+  language: Language
   selection: TaskSelection
   today: string
   /** The open task, if there is one. In Radial this can also be a column or the list itself. */
@@ -45,6 +47,7 @@ export { attachmentUrl } from './asset-links'
 
 export type Prefs = {
   theme: 'dark' | 'light' | 'system'
+  language: Language
   sidebar: boolean
   today: boolean
   calendar: boolean
@@ -60,6 +63,8 @@ export type Prefs = {
 }
 export const defaults: Prefs = {
   theme: 'dark',
+  // Whatever the computer speaks, until you choose.
+  language: languageOf(globalThis.navigator?.language),
   sidebar: true,
   today: true,
   calendar: true,

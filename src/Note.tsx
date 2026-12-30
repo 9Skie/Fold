@@ -1,11 +1,12 @@
 import { actionFor } from './shortcuts'
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useSyncExternalStore, type Ref } from 'react'
-import { EditorState, Transaction } from '@codemirror/state'
+import { EditorState, Prec, Transaction } from '@codemirror/state'
 import { EditorView, drawSelection, keymap, placeholder } from '@codemirror/view'
 import { defaultKeymap, history, historyKeymap, indentLess, indentMore, redo, undo } from '@codemirror/commands'
 import { indentUnit, syntaxTree } from '@codemirror/language'
 import type { Task } from './model'
 import { useApi } from './api'
+import { explain, locale, tr } from './language'
 import { filesChanged, liveMarkdown, noteLanguage } from './live-markdown'
 import { attachmentUrl, formatSelection } from './note-text'
 import { attachFiles } from './note-files'
@@ -86,17 +87,18 @@ export function Note({ task, flip, ref }: { task: Task; flip: string; ref: Ref<N
       state: EditorState.create({
         doc: body,
         extensions: [
-          EditorView.contentAttributes.of({ 'aria-label': 'Notes', spellcheck: 'true' }),
+          EditorView.contentAttributes.of({ 'aria-label': tr('Notes'), spellcheck: 'true' }),
           EditorView.lineWrapping,
           drawSelection({ cursorBlinkRate: 1100 }),
-          placeholder('Write here. Markdown works, and you can drop in images and files.'),
+          placeholder(tr('Write here. Markdown works, and you can drop in images and files.')),
           history(),
           indentUnit.of('    '),
           noteLanguage,
           liveMarkdown(attachments, (file) => {
-            window.fold?.openFile(file.id).catch((e: Error) => latest.current.say(e.message))
+            window.fold?.openFile(file.id).catch((e: Error) => latest.current.say(explain(e)))
           }),
-          EditorView.domEventHandlers({
+          // The editor has its own use for some of these keys, like deleting the line.
+          Prec.highest(EditorView.domEventHandlers({
             keydown(e, v) {
               if (e.isComposing) return false
               const action = actionFor(latest.current.keys, e, 'Notes')
@@ -106,7 +108,7 @@ export function Note({ task, flip, ref }: { task: Task; flip: string; ref: Ref<N
               if (action === 'link') return format(v, 'link')
               return false
             },
-          }),
+          })),
           keymap.of([
             {
               key: 'Escape',
@@ -141,7 +143,7 @@ export function Note({ task, flip, ref }: { task: Task; flip: string; ref: Ref<N
       editor.current = null
       view.destroy()
     }
-  }, [id])
+  }, [id, locale()])
 
   // Undo from outside the editor, or a new file, arrives as a changed task.
   useLayoutEffect(() => {
@@ -204,7 +206,7 @@ export function Note({ task, flip, ref }: { task: Task; flip: string; ref: Ref<N
           if (active) view.focus()
         })
       } catch (e) {
-        api.say((e as Error).message)
+        api.say(explain(e))
       }
     },
   }))

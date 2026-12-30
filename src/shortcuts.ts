@@ -1,3 +1,5 @@
+import { tr } from './language'
+
 // A shortcut can be reused when two actions are never active together.
 export const commands = {
   new: ['General', 'New task', 'Mod+N'],
@@ -56,14 +58,14 @@ const supported = /^(Mod\+)?(Alt\+)?(Shift\+)?([A-Z0-9,.;/='\[\]\\\x60-]|Arrow(?
 
 export function conflict(keys: Bindings, id: Command, key: string) {
   const group = commands[id][0]
-  if (!supported.test(key)) return 'Try a letter, number, arrow or function key.'
-  if ((global(group) || group === 'Notes') && !key.startsWith('Mod+')) return `Include ${displayKey('Mod')} with this shortcut.`
-  if (reserved.has(key) || (key === 'Mod+A' && id !== 'selectAll')) return 'This shortcut is reserved by the system or text editor.'
+  if (!supported.test(key)) return tr('Try a letter, number, arrow or function key.')
+  if ((global(group) || group === 'Notes') && !key.startsWith('Mod+')) return tr('Include {key} with this shortcut.', { key: displayKey('Mod') })
+  if (reserved.has(key) || (key === 'Mod+A' && id !== 'selectAll')) return tr('This shortcut is reserved by the system or text editor.')
   const other = commandIds.find((item) => {
     const category = commands[item][0]
     return item !== id && keys[item] === key && (global(group) || global(category) || group === category)
   })
-  if (other) return 'Already used by ' + commands[other][1] + '.'
+  if (other) return tr('Already used by {action}.', { action: tr(commands[other][1]) })
   return ''
 }
 
@@ -113,10 +115,11 @@ export const isWindows = typeof navigator !== 'undefined' && navigator.platform.
 export function displayKey(key: string, win = isWindows) {
   if (key === '=') return '+'
   if (key === '-') return '−'
-  if (win) return key.split('+').map((s) => {
+  return key.split('+').map((s) => {
+    if (s === 'Space') return tr('Space')
+    if (!win) return symbols[s] ?? s
     if (s === 'Mod') return 'Ctrl'
     return s.startsWith('Arrow') ? symbols[s] : s
-  }).join('+')
-  return key.split('+').map((s) => symbols[s] ?? s).join('')
+  }).join(win ? '+' : '')
 }
 export const accelerator = (key: string) => key.replace('Mod+', 'CmdOrCtrl+').replace('Arrow', '')

@@ -16,6 +16,7 @@ import { ShortcutSettings } from './ShortcutSettings'
 import { SelectionBar } from './SelectionBar'
 import { useCommands } from './useCommands'
 import { displayKey } from './shortcuts'
+import { explain, tr } from './language'
 import { ViewSwitch, views } from './ViewSwitch'
 import { Gantt } from './Gantt'
 import { Radial } from './Radial'
@@ -70,7 +71,7 @@ export function App({ initial }: { initial: Data | null }) {
       {canUndo && (
         <button className="btn" onClick={() => {
           if (store.snapshot().revision === toast.undo) undo()
-        }}>Undo</button>
+        }}>{tr('Undo')}</button>
       )}
     </Toast>
   )
@@ -93,9 +94,9 @@ export function App({ initial }: { initial: Data | null }) {
             {/* First on the page, so its buttons are still in place when they start to fade. */}
             <div className="slot" ref={bar} style={{ order: here === 'calendar' ? 0 : 2 }} />
             {here !== 'calendar' && (retitling && custom ? (
-              <Rename value={title} label="List name" save={(name) => api.retitle(here, name)} close={() => setRetitling(false)} />
+              <Rename value={title} label={tr('List name')} save={(name) => api.retitle(here, name)} close={() => setRetitling(false)} />
             ) : (
-              <h1 title={custom ? 'Double-click to rename' : undefined} onDoubleClick={custom ? () => setRetitling(true) : undefined}>{title}</h1>
+              <h1 title={custom ? tr('Double-click to rename') : undefined} onDoubleClick={custom ? () => setRetitling(true) : undefined}>{title}</h1>
             ))}
             {custom && <Share percent={api.groups.get(here)?.percent} />}
             <div className="space" style={{ order: 1 }} />
@@ -107,9 +108,9 @@ export function App({ initial }: { initial: Data | null }) {
           </header>
           {error && (
             <div className="alert" role="alert">
-              <span>Couldn’t save. {error}</span>
-              <button className="btn" onClick={store.flush}>Try again</button>
-              <button className="btn" onClick={exportCopy}>Export a copy</button>
+              <span>{tr('Couldn’t save. {why}', { why: explain(error) })}</span>
+              <button className="btn" onClick={store.flush}>{tr('Try again')}</button>
+              <button className="btn" onClick={exportCopy}>{tr('Export a copy')}</button>
             </div>
           )}
           <div className="stage" ref={linger}>
@@ -137,7 +138,7 @@ export function App({ initial }: { initial: Data | null }) {
         {/* These two come after the top bar on purpose. The bar moves the window, and where areas overlap the last one wins. */}
         <div
           className="side-edge"
-          title="Drag to resize"
+          title={tr('Drag to resize')}
           onPointerDown={(e) => pullEdge(e, {
             from: app.current!.querySelector<HTMLElement>('.side-track')!.offsetWidth,
             min: 180,
@@ -150,14 +151,14 @@ export function App({ initial }: { initial: Data | null }) {
         <div className="window-tools">
           <button
             className="icon"
-            title={'Sidebar  ' + displayKey(keys.sidebar)}
-            aria-label={prefs.sidebar ? 'Hide sidebar' : 'Show sidebar'}
+            title={tr('Sidebar') + '  ' + displayKey(keys.sidebar)}
+            aria-label={tr(prefs.sidebar ? 'Hide sidebar' : 'Show sidebar')}
             aria-expanded={prefs.sidebar}
             onClick={() => pref({ sidebar: !prefs.sidebar })}
           >
             <PanelLeft size={17} strokeWidth={1.75} />
           </button>
-          <button className="icon" title={'Search  ' + displayKey(keys.search)} aria-label="Search" onClick={() => setOverlay('search')}>
+          <button className="icon" title={tr('Search') + '  ' + displayKey(keys.search)} aria-label={tr('Search')} onClick={() => setOverlay('search')}>
             <SearchIcon size={16} strokeWidth={1.9} />
           </button>
         </div>
@@ -189,7 +190,8 @@ export function App({ initial }: { initial: Data | null }) {
             anchor={document.querySelector(prefs.sidebar ? '#settings' : '.window-tools')!}
             prefs={prefs}
             pref={(patch) => {
-              capture()
+              // Another language changes the whole window at once.
+              if (!patch.language) capture()
               pref(patch)
             }}
             close={close}

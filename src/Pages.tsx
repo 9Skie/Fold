@@ -2,12 +2,13 @@ import { actionFor } from './shortcuts'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Columns3, List as ListIcon, Plus, Trash2 } from 'lucide-react'
-import { INBOX, dateKey, day, type Task } from './model'
+import { INBOX, dateKey, type Task } from './model'
 import { isToday } from './queries'
 import { emptyCompleted, restoreItem } from './operations'
 import { useApi } from './api'
+import { tr, type Label } from './language'
 import { stayLit } from './TaskRow'
-import { shortRange } from './dates'
+import { longDay, shortRange } from './dates'
 import { capture } from './motion'
 import { Adder, Check, Modal } from './ui'
 
@@ -46,8 +47,8 @@ function FlatRow({ task: t, date }: { task: Task; date?: boolean }) {
         <div className="tools">
           <button
             className="icon small"
-            title="Delete"
-            aria-label={'Delete ' + t.title}
+            title={tr('Delete')}
+            aria-label={tr('Delete {title}', { title: t.title })}
             onClick={(e) => {
               e.stopPropagation()
               stayLit(e)
@@ -69,7 +70,7 @@ export function Today() {
   const due = api.data.tasks
     .filter((t) => isToday(t, today))
     .sort((a, b) => end(a).localeCompare(end(b)))
-  const groups: [string, Task[]][] = [
+  const groups: [Label, Task[]][] = [
     ['Overdue', due.filter((t) => end(t) < today)],
     ['Today', due.filter((t) => end(t) >= today)],
   ]
@@ -79,16 +80,16 @@ export function Today() {
         <Adder
           id="first-adder"
           icon={<Plus size={16} strokeWidth={1.8} />}
-          placeholder="Add task for today"
+          placeholder={tr('Add task for today')}
           add={(text) => api.addTask(INBOX, text, { first: true, patch: { date: today } })}
         />
         {groups.map(([name, rows]) => rows.length > 0 && (
-          <section key={name} data-flip={name} aria-label={name}>
-            <h2 className="group">{name}</h2>
+          <section key={name} data-flip={name} aria-label={tr(name)}>
+            <h2 className="group">{tr(name)}</h2>
             <div className="cards">{rows.map((t) => <FlatRow key={t.id} task={t} date />)}</div>
           </section>
         ))}
-        {!due.length && <div className="empty" data-flip="empty">Nothing due today</div>}
+        {!due.length && <div className="empty" data-flip="empty">{tr('Nothing due today')}</div>}
       </div>
     </div>
   )
@@ -112,10 +113,10 @@ export function Completed() {
         <button
           className="btn quiet"
           onClick={() => {
-            if (api.edit(emptyCompleted)) api.say(`Moved ${done.length} to Trash`, true)
+            if (api.edit(emptyCompleted)) api.say(tr('Moved {n} to Trash', { n: done.length }), true)
           }}
         >
-          Empty
+          {tr('Empty')}
         </button>,
         api.slot,
       )}
@@ -123,12 +124,12 @@ export function Completed() {
         {[...groups].map(([key, rows]) => (
           <section key={key} data-flip={key}>
             <h2 className="group">
-              {key === api.today ? 'Today' : day(key).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+              {key === api.today ? tr('Today') : longDay(key)}
             </h2>
             <div className="cards">{rows.map((t) => <FlatRow key={t.id} task={t} />)}</div>
           </section>
         ))}
-        {!done.length && <div className="empty" data-flip="empty">Nothing completed yet</div>}
+        {!done.length && <div className="empty" data-flip="empty">{tr('Nothing completed yet')}</div>}
       </div>
     </div>
   )
@@ -140,10 +141,10 @@ export function Trash({ empty }: { empty: () => void }) {
   const { lists, sections, tasks } = api.data
   // Show only the item that was deleted, not everything that went with it.
   const rows = [
-    ...lists.filter((l) => l.deletedAt).map((l) => ({ ...l, note: 'List', glyph: <ListIcon size={15} /> })),
+    ...lists.filter((l) => l.deletedAt).map((l) => ({ ...l, note: tr('List'), glyph: <ListIcon size={15} /> })),
     ...sections
       .filter((s) => s.deletedAt && !api.place(s.id).list.deletedAt)
-      .map((s) => ({ ...s, note: 'Column in ' + api.place(s.id).list.title, glyph: <Columns3 size={15} /> })),
+      .map((s) => ({ ...s, note: tr('Column in {list}', { list: api.place(s.id).list.title }), glyph: <Columns3 size={15} /> })),
     ...tasks
       .filter((t) => t.deletedAt && !api.place(t.sectionId).section.deletedAt && !(t.parentId && api.taskById.get(t.parentId)?.deletedAt))
       .map((t) => ({ ...t, note: api.place(t.sectionId).name, glyph: null })),
@@ -151,7 +152,7 @@ export function Trash({ empty }: { empty: () => void }) {
   return (
     <div className="page">
       {api.slot && rows.length > 0 && createPortal(
-        <button className="btn quiet" onClick={() => setAsking(true)}>Empty Trash</button>,
+        <button className="btn quiet" onClick={() => setAsking(true)}>{tr('Empty Trash')}</button>,
         api.slot,
       )}
       <div className="page-inner">
@@ -166,23 +167,23 @@ export function Trash({ empty }: { empty: () => void }) {
                   className="btn restore"
                   onClick={(e) => {
                     stayLit(e)
-                    if (api.edit((d) => restoreItem(d, r.id))) api.say('Restored', true)
+                    if (api.edit((d) => restoreItem(d, r.id))) api.say(tr('Restored'), true)
                   }}
                 >
-                  Restore
+                  {tr('Restore')}
                 </button>
               </div>
             </div>
           ))}
         </div>
-        {!rows.length && <div className="empty" data-flip="empty">Trash is empty</div>}
+        {!rows.length && <div className="empty" data-flip="empty">{tr('Trash is empty')}</div>}
       </div>
       {asking && (
-        <Modal title="Empty Trash" close={() => setAsking(false)}>
-          <h2>Empty Trash?</h2>
-          <p>Everything in it is deleted for good, including notes, images and any automatic backups that contain them. This can’t be undone.</p>
+        <Modal title={tr('Empty Trash')} close={() => setAsking(false)}>
+          <h2>{tr('Empty Trash?')}</h2>
+          <p>{tr('Everything in it is deleted for good, including notes, images and any automatic backups that contain them. This can’t be undone.')}</p>
           <footer>
-            <button className="btn" autoFocus onClick={() => setAsking(false)}>Cancel</button>
+            <button className="btn" autoFocus onClick={() => setAsking(false)}>{tr('Cancel')}</button>
             <button
               className="btn solid"
               onClick={() => {
@@ -191,7 +192,7 @@ export function Trash({ empty }: { empty: () => void }) {
                 empty()
               }}
             >
-              Empty Trash
+              {tr('Empty Trash')}
             </button>
           </footer>
         </Modal>

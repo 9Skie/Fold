@@ -3,15 +3,17 @@ import { flushSync } from 'react-dom'
 import type { Task } from './model'
 import type { Prefs } from './api'
 import { calm, keepInView } from './motion'
+import { dateFormat } from './dates'
 import { asDate, clamp, monday, spanFor, type Span } from './dateSpans'
 import { partitions, pixels, timelineRange, type Row, type Scale } from './ganttLayout'
+import { type Language } from './language'
 
 export const ROW = 36
 export const HEAD = 52
 
 const format = (options: Intl.DateTimeFormatOptions) => {
-  const f = new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' })
-  return (day: number) => f.format(asDate(day))
+  const format = dateFormat({ ...options, timeZone: 'UTC' })
+  return (day: number) => format().format(asDate(day))
 }
 const names = {
   letter: format({ weekday: 'narrow' }),
@@ -37,7 +39,10 @@ export const scaleOpacity = (scale: Scale, px: number) => {
   return clamp(size < 1 ? (size - 0.6) / 0.4 : (1.6 - size) / 0.6, 0, 1)
 }
 
-export const Dates = memo(function Dates({ px, origin, from, until, today }: { px: number; origin: number; from: number; until: number; today: number }) {
+export const Dates = memo(function Dates({ px, origin, from, until, today, language }: {
+  px: number; origin: number; from: number; until: number; today: number
+  language: Language
+}) {
   const box = (s: Span): CSSProperties => ({ left: (s.start - origin) * px, width: (s.end - s.start + 1) * px })
   const years = scaleOpacity('Month', px)
   return (
@@ -53,7 +58,8 @@ export const Dates = memo(function Dates({ px, origin, from, until, today }: { p
             <div key={s.start} className={'g-date by-' + scale.toLowerCase()} style={box(s)}>
               {scale === 'Day' && (
                 <span className={(s.start === today ? 'now' : '') + (s.start - monday(s.start) > 4 ? ' off' : '')}>
-                  <i>{names.letter(s.start)}</i> {asDate(s.start).getUTCDate()}
+                  {/* Chinese says the day first. Monday, 一, would also look like a minus in front of it. */}
+                  {language === 'zh' ? <>{asDate(s.start).getUTCDate()} <i>{names.letter(s.start)}</i></> : <><i>{names.letter(s.start)}</i> {asDate(s.start).getUTCDate()}</>}
                 </span>
               )}
               {scale === 'Week' && <span className={today >= s.start && today <= s.end ? 'now' : ''}>{asDate(s.start).getUTCDate()}</span>}

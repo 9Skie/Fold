@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { useApi } from './api'
+import { tr } from './language'
 import type { Task } from './model'
 import { EASE, calm, capture, play } from './motion'
 import { Check } from './ui'
@@ -11,7 +12,7 @@ export function Title({ id, value, change }: { id: string; value: string; change
   return (
     <textarea
       className="panel-name"
-      aria-label="Title"
+      aria-label={tr('Title')}
       rows={1}
       value={draft ?? value}
       ref={(el) => {
@@ -42,11 +43,11 @@ export function Progress({ value, change }: { value: number; change?: (value: nu
   const [held, setHeld] = useState(false)
   const from = useRef(0)
   return (
-    <div className="progress" title={change ? undefined : 'Worked out from what’s inside'}>
+    <div className="progress" title={change ? undefined : tr('Worked out from what’s inside')}>
       <div className={'bar' + (held ? ' held' : '')} style={{ '--at': value + '%' } as CSSProperties}>
         <input
           type="range"
-          aria-label="Progress"
+          aria-label={tr('Progress')}
           min={0}
           max={100}
           value={value}
@@ -114,7 +115,7 @@ export function Finished({ id, tasks, retired = 0 }: { id: string; tasks: Task[]
         }}
       >
         <ChevronRight size={14} />
-        {count} completed
+        {tr('{n} completed', { n: count })}
       </button>
       {open && shown.map((t) => (
         <div key={t.id} className="sub done" data-flip={'panel-' + t.id}>

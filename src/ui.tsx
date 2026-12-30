@@ -2,6 +2,7 @@ import {
   useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKey, type MouseEvent, type ReactNode,
 } from 'react'
 import type { Priority } from './model'
+import { tr } from './language'
 import { fadeAway } from './motion'
 
 /** Only groups with contributing work show a percentage. */
@@ -20,7 +21,7 @@ export function Check({ on, priority = 0, label, toggle }: {
       type="button"
       role="checkbox"
       aria-checked={on}
-      aria-label={(on ? 'Reopen ' : 'Complete ') + label}
+      aria-label={tr(on ? 'Reopen {title}' : 'Complete {title}', { title: label })}
       className={`check p${priority}${on ? ' on' : ''}`}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
@@ -36,12 +37,15 @@ export function Check({ on, priority = 0, label, toggle }: {
 }
 
 const colors = {
-  upcoming: ['Upcoming', 'starts later'],
-  active: ['Active', 'going on now'],
-  waiting: ['Waiting', 'comes after a task that isn’t finished'],
-  overdue: ['Overdue', 'its last day has passed'],
+  upcoming: ['Upcoming', 'Upcoming: starts later'],
+  active: ['Active', 'Active: going on now'],
+  waiting: ['Waiting', 'Waiting: comes after a task that isn’t finished'],
+  overdue: ['Overdue', 'Overdue: its last day has passed'],
+} as const
+export const meaning = (status: string) => {
+  const color = colors[status as keyof typeof colors]
+  return color && tr(color[1])
 }
-export const meaning = (status: string) => colors[status as keyof typeof colors]?.join(': ')
 /** What the colors mean, in the top bar. `plain` where tasks don't show how far along they are. */
 export function ColorKey({ plain }: { plain?: boolean }) {
   const ref = useRef<HTMLUListElement>(null)
@@ -50,8 +54,8 @@ export function ColorKey({ plain }: { plain?: boolean }) {
     return () => fadeAway(el)
   }, [])
   return (
-    <ul className={'color-key' + (plain ? ' plain' : '')} aria-label="What the colors mean" ref={ref}>
-      {Object.entries(colors).map(([status, [name]]) => <li key={status} className={status} title={meaning(status)}>{name}</li>)}
+    <ul className={'color-key' + (plain ? ' plain' : '')} aria-label={tr('What the colors mean')} ref={ref}>
+      {Object.entries(colors).map(([status, [name]]) => <li key={status} className={status} title={meaning(status)}>{tr(name)}</li>)}
     </ul>
   )
 }

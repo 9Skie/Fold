@@ -1,5 +1,6 @@
 import { Plus, X } from 'lucide-react'
 import { useApi } from './api'
+import { tr } from './language'
 import { Adder, Check, Share } from './ui'
 import { Finished, Progress, Title } from './PanelFields'
 
@@ -14,25 +15,27 @@ export function GroupPanel({ id }: { id: string }) {
     ? data.tasks.filter((t) => t.sectionId === id && !t.parentId && !t.deletedAt && !t.doneAt)
     : data.sections.filter((s) => s.listId === id && !s.deletedAt)
   const progress = api.groups.get(id)?.percent
+  // The words around the name of the list.
+  const [before, behind] = tr('Column in {list}', { list: '|' }).replaceAll(' ', '\u00a0').split('|')
   // New tasks go to the top and new columns to the end, as everywhere.
   const add = (
     <div data-flip={`panel-${id}-add`}>
       <Adder
         className="sub add"
         icon={<Plus size={16} strokeWidth={1.8} />}
-        placeholder={section ? 'Add task' : 'Add column'}
+        placeholder={tr(section ? 'Add task' : 'Add column')}
         add={(text) => (section ? api.addTask(id, text, { first: true }) : api.addColumn(id, text))}
       />
     </div>
   )
   return (
-    <aside className="panel" aria-label={section ? 'Column' : 'List'}>
+    <aside className="panel" aria-label={tr(section ? 'Column' : 'List')}>
       <header className="panel-bar">
         {/* Without a checkbox, a date or a note, only this says what it is. */}
         <nav className="crumbs">
-          {section ? <>Column&nbsp;in&nbsp;<button onClick={() => api.open(list.id)}>{list.title}</button></> : 'List'}
+          {section ? <>{before}<button onClick={() => api.open(list.id)}>{list.title}</button>{behind}</> : tr('List')}
         </nav>
-        <button className="icon" title="Close  Esc" aria-label="Close" onClick={() => api.open(null)}><X size={17} /></button>
+        <button className="icon" title={tr('Close') + '  Esc'} aria-label={tr('Close')} onClick={() => api.open(null)}><X size={17} /></button>
       </header>
       <div className="panel-scroll">
         <div className="panel-doc">

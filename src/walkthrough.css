@@ -25,7 +25,7 @@ dialog.modal.walkthrough {
   padding: 15px 0 7px 1px;
   color: var(--text-3);
   font-size: 12px;
-  font-weight: 510;
+  font-weight: var(--medium);
   line-height: 16px;
   white-space: nowrap;
   transition: color 140ms;

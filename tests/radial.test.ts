@@ -264,6 +264,24 @@ test('however little room there is, a long word is split as rarely as possible a
     assert.ok(splits > 0, title)
     assert.equal(before, 0, title)
   }
+  // One Chinese character to a line would read across the slice.
+  for (const title of ['结局', '第二幕', '写完剧本', '看看有哪些电影节']) for (let wide = 18; wide < 180; wide++) {
+    const lines = labelFor(title, ring(wide), 340, measure)?.lines ?? []
+    const last = lines.length > 1 && title.length === 3 ? 1 : 2
+    lines.forEach((line, i) => assert.ok(line.length >= (i === lines.length - 1 ? last : 2), `${lines.join(' ')} in ${wide}`))
+    // Three stay together if they fit a little smaller.
+    if (title.length === 3 && wide > measure(title, 11) + 8) assert.deepEqual(lines, [title], `in ${wide}`)
+    if (wide === 179) assert.deepEqual(lines, [title])
+  }
+  // Where Chinese meets a Latin word they can part without a hyphen, and the word stays whole.
+  for (const [title, longest] of [['更新README', 'README'], ['Q1目标', 'Q1'], ['申请iOS证书', 'iOS'], ['整理Markdown笔记（初稿）', 'Markdown']]) {
+    for (let wide = Math.ceil(measure(longest, 11)) + 9; wide < 180; wide++) {
+      const { lines } = labelFor(title, ring(wide), 340, measure)!
+      assert.equal(lines.join(''), title, `in ${wide}`)
+      assert.ok(lines.some((line) => line.includes(longest)), `${lines.join(' ')} in ${wide}`)
+      assert.ok(lines.every((line) => line.length > 1 && !/^）|（$/.test(line)), `${lines.join(' ')} in ${wide}`)
+    }
+  }
 })
 
 test('a name keeps off the colored rim', () => {

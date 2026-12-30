@@ -30,7 +30,7 @@
   transition: border-color var(--slow);
 }
 .panel::after {
-  content: 'Drop to add to the note';
+  content: attr(data-drop);
   position: absolute;
   inset: 8px;
   display: grid;
@@ -49,10 +49,10 @@
 .crumbs { flex: 1; min-width: 0; display: flex; align-items: center; color: var(--text-3); font-size: 12.5px; }
 .crumbs > * { min-width: 0; flex: 0 1 auto; }
 .crumbs span { display: flex; align-items: center; }
-.crumbs .location { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.crumbs .location { display: block; padding-right: 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .crumbs svg { margin: 0 1px; opacity: 0.7; }
-.crumbs button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 5px; padding: 2px 5px; margin-left: -5px; min-width: 0; transition: color 120ms, background 120ms; }
-.crumbs span button { margin-left: 0; }
+.crumbs button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 5px; padding: 2px 5px; margin: 0 -5px; min-width: 0; transition: color 120ms, background 120ms; }
+.crumbs span button { margin: 0; }
 .crumbs button:hover { color: var(--text); background: var(--hover); }
 .panel-scroll { flex: 1; overflow-y: auto; scrollbar-gutter: stable; }
 /* On the way there the text is already wider than the panel. After that, a very wide formula can be scrolled to. */

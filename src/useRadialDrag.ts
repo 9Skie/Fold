@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointer, t
 import { flushSync } from 'react-dom'
 import { useApi } from './api'
 import { press } from './drag'
+import { someTasks } from './language'
 import type { Task } from './model'
 import { calm } from './motion'
 import { draggedIds, listUnder, marker, nameTag, topOf, useDrop, type Spot } from './moving'
@@ -116,7 +117,7 @@ export function useRadialDrag(
     press(e, {
       begin: () => {
         moving = draggedIds(api, task)
-        tag = nameTag(api.selection.includes(task.id) ? api.selection.ids.size + ' tasks' : held.title)
+        tag = nameTag(api.selection.includes(task.id) ? someTasks(api.selection.ids.size) : held.title)
         mark = marker()
         setCarried(moving)
       },

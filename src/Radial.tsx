@@ -8,6 +8,7 @@ import {
 import { flushSync } from 'react-dom'
 import type { List, Section, Task } from './model'
 import { useApi } from './api'
+import { tr } from './language'
 import { MAX_RINGS, OUTSIDE, deepest, findNode, layoutWheel, pathTo, radialTree, type Node } from './radialLayout'
 import { CORNER, MAP, Disc, Overview } from './RadialWheel'
 import { RadialTools, Tip, within, wordFor } from './RadialTools'
@@ -121,7 +122,7 @@ export function Radial({ list, sections, tasks }: { list: List; sections: Sectio
   }
   // Called what it is until you name it, so a task in a column never passes for another column.
   const addInside = (node: Node) => {
-    const name = 'Untitled ' + within[node.kind]
+    const name = tr('Untitled {what}', { what: tr(within[node.kind]) })
     const id =
       node.kind === 'list' ? api.addColumn(list.id, name)
       : node.kind === 'column' ? api.addTask(node.id, name, { first: true })
@@ -129,7 +130,7 @@ export function Radial({ list, sections, tasks }: { list: List; sections: Sectio
     if (id) api.open(id, true)
   }
   const addBeside = (node: Node) => {
-    const name = 'Untitled ' + wordFor(node)
+    const name = tr('Untitled {what}', { what: tr(wordFor(node)) })
     const id =
       node.kind === 'column'
         ? api.addColumn(list.id, name, node.id)
@@ -255,7 +256,7 @@ export function Radial({ list, sections, tasks }: { list: List; sections: Sectio
           <path ref={cap} className="cap" />
         </svg>
       )}
-      {tree.children.length > 0 && <Overview tree={tree} wheel={wheel} selected={opened?.id} />}
+      {tree.children.length > 0 && <Overview label={tr('Show everything')} tree={tree} wheel={wheel} selected={opened?.id} />}
       {size.h > 0 && (
         <RadialTools
           size={size} radius={radius} settled={settled} current={current} isRoot={isRoot} top={top} lowest={lowest}

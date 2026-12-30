@@ -2,7 +2,8 @@ import { useMemo, useState, useSyncExternalStore } from 'react'
 import { Inbox, List as ListIcon, Plus, Search as SearchIcon } from 'lucide-react'
 import { INBOX, type Section } from './model'
 import { useApi } from './api'
-import { searchLibrary } from './queries'
+import { tr } from './language'
+import { inLanguage, searchLibrary } from './queries'
 import { Modal } from './ui'
 
 /** ⌘K. Finds lists and tasks, including text inside notes. */
@@ -11,7 +12,7 @@ export function Search({ close, pick }: { close: () => void; pick: (id: string) 
   const { data } = useSyncExternalStore(live.subscribe, live.snapshot)
   const [query, setQuery] = useState('')
   const [selected, setAt] = useState(0)
-  const found = useMemo(() => searchLibrary(data, query, place), [query, data, place])
+  const found = useMemo(() => searchLibrary(inLanguage(data), query, place), [query, data, place])
   const at = Math.min(selected, Math.max(0, found.length - 1))
   const move = (by: number) => {
     const next = (at + by + found.length) % found.length
@@ -19,13 +20,13 @@ export function Search({ close, pick }: { close: () => void; pick: (id: string) 
     document.querySelector(`[data-hit='${next}']`)?.scrollIntoView({ block: 'nearest' })
   }
   return (
-    <Modal title="Search" close={close} className="palette">
+    <Modal title={tr('Search')} close={close} className="palette">
       <label className="palette-field">
         <SearchIcon size={17} />
         <input
           autoFocus
-          placeholder="Search tasks and notes"
-          aria-label="Search tasks and notes"
+          placeholder={tr('Search tasks and notes')}
+          aria-label={tr('Search tasks and notes')}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)
@@ -58,7 +59,7 @@ export function Search({ close, pick }: { close: () => void; pick: (id: string) 
               <span className="end">{r.note}</span>
             </button>
           ))}
-          {!found.length && <p>No results</p>}
+          {!found.length && <p>{tr('No results')}</p>}
         </div>
       )}
     </Modal>
@@ -70,19 +71,19 @@ export function QuickAdd({ section, close }: { section: Section; close: () => vo
   const api = useApi()
   const place = api.place(section.id).name
   return (
-    <Modal title="New task" close={close} className="palette">
+    <Modal title={tr('New task')} close={close} className="palette">
       <label className="palette-field">
         <Plus size={18} />
         <input
           autoFocus
-          placeholder="New task"
-          aria-label="New task"
+          placeholder={tr('New task')}
+          aria-label={tr('New task')}
           maxLength={1200}
           onKeyDown={(e) => {
             const text = e.currentTarget.value.trim()
             if (e.key !== 'Enter' || e.nativeEvent.isComposing || !text) return
             api.addTask(section.id, text, { first: true })
-            api.say('Added to ' + place, true)
+            api.say(tr('Added to {place}', { place }), true)
             close()
           }}
         />

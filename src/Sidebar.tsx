@@ -5,6 +5,7 @@ import { INBOX, type List } from './model'
 import { placeBefore } from './operations'
 import { useApi, type Prefs } from './api'
 import { lift, press } from './drag'
+import { tr } from './language'
 import { captureFrom, fadeAway } from './motion'
 import { isToday } from './queries'
 import { Rename } from './ui'
@@ -22,7 +23,7 @@ function NewList({ create, close }: { create: (title: string) => string; close: 
     <div ref={ref} className="side-row renaming new">
       <ListIcon {...icon} />
       <Rename
-        label="List name"
+        label={tr('List name')}
         value=""
         save={(name) => captureFrom('list-' + create(name), ref.current!.getBoundingClientRect())}
         close={close}
@@ -46,7 +47,7 @@ export function Sidebar({ page, go, prefs, naming, setNaming, createList, settin
   const count = (id: string) => api.groups.get(id)?.open || null
   const listTitle = (list: List) => {
     const percent = api.groups.get(list.id)?.percent
-    return percent == null ? list.title : `${list.title} · ${percent}% complete`
+    return percent == null ? list.title : tr('{title} · {percent}% complete', { title: list.title, percent })
   }
   const lists = data.lists.filter((l) => l.id !== INBOX && !l.deletedAt)
 
@@ -100,16 +101,16 @@ export function Sidebar({ page, go, prefs, naming, setNaming, createList, settin
   }
 
   return (
-    <aside className="side" id="sidebar" aria-label="Sidebar">
+    <aside className="side" id="sidebar" aria-label={tr('Sidebar')}>
       <div className="side-drag" />
       <nav>
-        {row(INBOX, 'Inbox', <Inbox {...icon} />, count(INBOX))}
-        {prefs.today && row('today', 'Today', <CalendarCheck2 {...icon} />, data.tasks.filter((t) => isToday(t, today)).length)}
-        {prefs.calendar && row('calendar', 'Calendar', <CalendarDays {...icon} />)}
+        {row(INBOX, tr('Inbox'), <Inbox {...icon} />, count(INBOX))}
+        {prefs.today && row('today', tr('Today'), <CalendarCheck2 {...icon} />, data.tasks.filter((t) => isToday(t, today)).length)}
+        {prefs.calendar && row('calendar', tr('Calendar'), <CalendarDays {...icon} />)}
       </nav>
       <div className="side-label" data-flip="lists-label">
-        Lists
-        <button className="icon small" title={'New list  ' + displayKey(api.keys.newList)} aria-label="New list" onClick={() => setNaming(true)}>
+        {tr('Lists')}
+        <button className="icon small" title={tr('New list') + '  ' + displayKey(api.keys.newList)} aria-label={tr('New list')} onClick={() => setNaming(true)}>
           <Plus size={15} />
         </button>
       </div>
@@ -118,7 +119,7 @@ export function Sidebar({ page, go, prefs, naming, setNaming, createList, settin
           renaming === l.id ? (
             <div key={l.id} className="side-row renaming">
               <ListIcon {...icon} />
-              <Rename label="List name" value={l.title} save={(name) => api.retitle(l.id, name)} close={() => setRenaming(null)} />
+              <Rename label={tr('List name')} value={l.title} save={(name) => api.retitle(l.id, name)} close={() => setRenaming(null)} />
             </div>
           ) : (
             <div
@@ -146,8 +147,8 @@ export function Sidebar({ page, go, prefs, naming, setNaming, createList, settin
               <span className="name" title={listTitle(l)}>{l.title}</span>
               <button
                 className="icon small"
-                title="Delete list"
-                aria-label={'Delete list ' + l.title}
+                title={tr('Delete list')}
+                aria-label={tr('Delete list {title}', { title: l.title })}
                 onDoubleClick={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation()
@@ -163,11 +164,11 @@ export function Sidebar({ page, go, prefs, naming, setNaming, createList, settin
         {naming && <NewList create={createList} close={() => setNaming(false)} />}
       </div>
       <nav className="side-foot">
-        {row('completed', 'Completed', <CheckCheck {...icon} />)}
-        {row('trash', 'Trash', <Trash2 {...icon} />)}
+        {row('completed', tr('Completed'), <CheckCheck {...icon} />)}
+        {row('trash', tr('Trash'), <Trash2 {...icon} />)}
         <button className="side-row" id="settings" onClick={settings}>
           <Settings2 {...icon} />
-          <span className="name">Settings</span>
+          <span className="name">{tr('Settings')}</span>
         </button>
       </nav>
     </aside>

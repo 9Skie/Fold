@@ -8,6 +8,7 @@ import { pixels, type Scale } from './ganttLayout'
 import { GanttRail } from './GanttRail'
 import { Dates, ROW } from './GanttTimeline'
 import { GanttTray } from './GanttTray'
+import { tr } from './language'
 import { fadeAway } from './motion'
 import { ColorKey } from './ui'
 import { useGantt, type GanttOptions } from './useGantt'
@@ -29,13 +30,13 @@ export function Gantt(options: GanttOptions) {
       <div className="g-scroll" ref={scroller} onScroll={look}>
         <div className="g-canvas" style={{ width: `calc(var(--rail) + ${(end - origin + 1) * px}px)` }}>
           <div className="g-head">
-            <div className="g-corner" role="group" aria-label="Time scale">
+            <div className="g-corner" role="group" aria-label={tr('Time scale')}>
               {(Object.keys(pixels) as Scale[]).map((s) => (
-                <button key={s} aria-pressed={s === scale} onClick={() => pref({ scale: s })}>{s}</button>
+                <button key={s} aria-pressed={s === scale} onClick={() => pref({ scale: s })}>{tr(s)}</button>
               ))}
             </div>
             <div className="g-dates">
-              <Dates px={px} origin={origin} from={seen[0]} until={seen[1]} today={today} />
+              <Dates language={prefs.language} px={px} origin={origin} from={seen[0]} until={seen[1]} today={today} />
             </div>
           </div>
           <div className="g-body" style={{ height: (total + 1) * ROW + 40 }} onPointerMove={hover} onPointerLeave={unhover}>
@@ -46,7 +47,7 @@ export function Gantt(options: GanttOptions) {
       </div>
       <div
         className="g-edge"
-        title="Drag to resize"
+        title={tr('Drag to resize')}
         onPointerDown={(e) => pullEdge(e, {
           from: rail.current!.offsetWidth,
           min: 160,
@@ -64,12 +65,12 @@ export function Gantt(options: GanttOptions) {
           onClick={() => goTo(x(today) - room() / 2, scroller.current!.scrollTop)}
         >
           {away < 0 && <ChevronLeft size={14} />}
-          Today
+          {tr('Today')}
           {away > 0 && <ChevronRight size={14} />}
         </button>
       )}
       <GanttTray chart={chart} carry={carry} prefs={prefs} pref={pref} />
-      {wire && !wire.to && <div className="g-hint" ref={fades}>Drop on the task that comes after</div>}
+      {wire && !wire.to && <div className="g-hint" ref={fades}>{tr('Drop on the task that comes after')}</div>}
     </div>
   )
 }
