@@ -214,7 +214,11 @@ test('dragging Gantt bars together keeps both lengths and the distance between t
   await event('Linear Algebra').click(mark)
   await expect(bar(f)).toContainText('2 selected')
   const a = await f.box(event('Calculus'))
-  await f.drag({ x: a.cx, y: a.cy }, { x: a.cx + 80, y: a.cy })
+  const b = await f.box(event('Linear Algebra'))
+  await f.drag({ x: a.cx, y: a.cy }, { x: a.cx + 87, y: a.cy }, async () => {
+    expect((await f.box(event('Calculus'))).x).toBeCloseTo(a.x + 87, 1)
+    expect((await f.box(event('Linear Algebra'))).x).toBeCloseTo(b.x + 87, 1)
+  })
   const today = dateKey()
   expect(await f.task('Calculus')).toMatchObject({ date: addDays(today, 1), endDate: addDays(today, 4) })
   expect(await f.task('Linear Algebra')).toMatchObject({ date: addDays(today, -1), endDate: addDays(today, 2) })

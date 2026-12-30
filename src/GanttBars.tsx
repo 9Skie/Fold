@@ -1,13 +1,12 @@
 import { useMemo, useState, type CSSProperties } from 'react'
 import { X } from 'lucide-react'
 import { shortRange } from './dates'
-import { ganttGestures } from './ganttGestures'
-import { dates, monday, spanFor, type Span } from './dateSpans'
+import { useGanttGestures } from './ganttGestures'
+import { dates, editSpan, monday, spanFor, type Span } from './dateSpans'
 import { addKey, arrow, partitions, type TaskRow } from './ganttLayout'
 import { ROW, scaleOpacity } from './GanttTimeline'
 import { statusOf, type Task } from './model'
 import { captureFrom, fadeAway } from './motion'
-import { createTask } from './operations'
 import { keepFocus, meaning, Rename } from './ui'
 import type { GanttChart } from './useGantt'
 /** What goes away on its own fades instead of blinking off. */
@@ -19,18 +18,25 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
   const { api, rows, first, last, live, index, today, draft, setDraft, create, wire, lifted, tap,
     track, blankAt, dayAt, unhover, strips, goal, nearRows, total, cell } = chart
   const { origin, px, x, width, scroller, room, zooming, seen } = chart.timeline
-  const { show, draw, dragBar, connect } = ganttGestures(chart)
+  const { show, draw, dragBar, connect, box, preview } = useGanttGestures(chart)
   const [near, setNear] = useState('')
   /** The ones with a bar. */
   const { byId, linked } = useMemo(() => {
     const barred = rows.filter((r): r is TaskRow => r.kind === 'task' && !!r.task.date)
     return { byId: new Map(barred.map((r) => [r.id, r])), linked: barred.filter((r) => r.task.dependsOn.length) }
   }, [rows])
-  const spanOf = (task: Task) => (live?.id === task.id ? live.at : spanFor(task))
+  const bounds = (task: Task) => {
+    if (live?.id === task.id) return preview ?? { ...box(live.at), span: live.span }
+    const s = spanFor(task)
+    if (preview?.shift !== undefined && api.selection.includes(task.id)) {
+      return { ...box(editSpan(s, 'move', preview.shift)), span: editSpan(s, 'move', Math.round(preview.shift)) }
+    }
+    return { ...box(s), span: null }
+  }
   /** What is written beside a bar goes on its right, unless there's no room left. */
-  const beside = (s: Span) => {
-    const at = (day: number) => x(day) - scroller.current!.scrollLeft
-    return at(s.end + 1) + 200 < room() ? '' : at(s.start) > 200 ? ' before' : ' inside'
+  const beside = (b: { left: number; width: number }) => {
+    const left = b.left - scroller.current!.scrollLeft
+    return left + b.width + 200 < room() ? '' : left > 200 ? ' before' : ' inside'
   }
   /** The name of a new bar stays inside the part you see of it. Its row shows all of it. */
   const within = (s: Span) => {
@@ -38,18 +44,28 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
     const left = Math.max(0, -from)
     return { left, width: Math.min(width(s), room() - from) - left }
   }
-  const arrows = useMemo(() => linked.flatMap(({ task }) =>
+  // Filter offscreen links once when the visible rows change, outside the drag loop.
+  const links = useMemo(() => linked.flatMap(({ task }) =>
     task.dependsOn.flatMap((id) => {
       const blocker = byId.get(id)
       if (!blocker) return []
-      const from = { x: x(spanOf(blocker.task).end + 1) - 1.5, row: index.get(id)! }
-      const to = { x: x(spanOf(task).start) + 1.5, row: index.get(task.id)! }
-      if (Math.max(from.row, to.row) < first || Math.min(from.row, to.row) >= last) return []
-      return [{ key: id + ':' + task.id, id, task, ...arrow(from, to, ROW) }]
+      const start = index.get(id)!
+      const end = index.get(task.id)!
+      if (Math.max(start, end) < first || Math.min(start, end) >= last) return []
+      return [{ id, task, blocker: blocker.task, start, end }]
     }),
-  ), [linked, byId, index, live, origin, px, first, last])
+  ), [linked, byId, index, first, last])
+  const arrows = useMemo(() => links.map(({ id, task, blocker, start, end }) => {
+    const b = bounds(blocker)
+    const from = { x: b.left + b.width, row: start }
+    const to = { x: bounds(task).left, row: end }
+    return { key: id + ':' + task.id, id, task, ...arrow(from, to, ROW) }
+  }), [links, live, live && preview, api.selection.ids, origin, px])
   const wireFrom = wire && byId.get(wire.from)
   const drawnAt = draft ? index.get(addKey(draft.sectionId)) : undefined
+  const drawing = draft && !draft.naming ? preview : null
+  const draftBox = draft && (drawing ?? box(draft.span))
+  const draftDates = draft && dates(drawing?.span ?? draft.span)
   const base = monday(origin)
   return (
     <div
@@ -100,9 +116,10 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
       {nearRows.map((r) => {
         if (r.kind !== 'task' || !r.task.date) return null
         const { id, task } = r
-        const s = spanOf(task)
+        const b = bounds(task)
         const moving = live?.id === id
-        const status = statusOf(task, api.taskById, api.today)
+        const shown = b.span ? { ...task, ...dates(b.span) } : task
+        const status = statusOf(shown, api.taskById, api.today)
         return (
           <div
             key={id}
@@ -114,10 +131,10 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
             title={meaning(status)}
             className={[
               'g-bar', status,
-              moving && (live.drawn ? 'drafted' : 'live'), api.selected === id && 'current', wire?.to === id && 'target',
+              moving && live.drawn ? 'drafted' : b.span && 'live', api.selected === id && 'current', wire?.to === id && 'target',
               lifted(id) && 'lifted', api.leaving.has(id) && 'leaving',
             ].filter(Boolean).join(' ')}
-            style={{ top: index.get(id)! * ROW + 7, left: x(s.start) + 1.5, width: width(s), '--at': task.progress + '%' } as CSSProperties}
+            style={{ top: index.get(id)! * ROW + 7, left: b.left, width: b.width, '--at': task.progress + '%' } as CSSProperties}
             onPointerDown={(e) => dragBar(e, task)}
             // The second half of a double-click on an empty day lands on the new bar.
             onClick={(e) => e.detail < 2 && api.open(id)}
@@ -130,7 +147,7 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
               onPointerDown={(e) => connect(e, task)}
               onClick={(e) => e.stopPropagation()}
             />
-            {moving && <span className={'g-tip' + beside(s)} ref={fades}>{shortRange(task, api.today)}</span>}
+            {moving && <span className={'g-tip' + beside(b)} ref={fades}>{shortRange(shown, api.today)}</span>}
           </div>
         )
       })}
@@ -154,11 +171,11 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
           <X size={12} strokeWidth={2.6} />
         </button>
       ))}
-      {draft && drawnAt !== undefined && (
+      {draft && draftBox && draftDates && drawnAt !== undefined && (
         <div
-          className={'g-bar drafted ' + statusOf(createTask('', '', null, dates(draft.span)), api.taskById, api.today)}
+          className={'g-bar drafted ' + (drawing ? 'drawing ' : '') + statusOf({ ...draftDates, doneAt: null, dependsOn: [] }, api.taskById, api.today)}
           data-flip={'bar-' + draft.id}
-          style={{ top: drawnAt * ROW + 7, left: x(draft.span.start) + 1.5, width: width(draft.span) }}
+          style={{ top: drawnAt * ROW + 7, left: draftBox.left, width: draftBox.width }}
         >
           {draft.naming ? (
             <div ref={rides} className="g-field" style={within(draft.span)}>
@@ -171,7 +188,7 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
               />
             </div>
           ) : (
-            <span className={'g-tip' + beside(draft.span)}>{shortRange(dates(draft.span), api.today)}</span>
+            <span className={'g-tip' + beside(draftBox)}>{shortRange(draftDates, api.today)}</span>
           )}
         </div>
       )}

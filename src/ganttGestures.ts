@@ -1,18 +1,37 @@
-import type { PointerEvent } from 'react'
+import { useState, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { prerequisites } from './dependencies'
 import { press, type Point } from './drag'
-import { dates, editSpan, selectionSpan, spanFor, type DragMode } from './dateSpans'
+import { clamp, dates, editSpan, firstDay, lastDay, selectionSpan, spanFor, type DragMode, type Span } from './dateSpans'
 import type { Task } from './model'
-import { capture } from './motion'
+import { capture, play } from './motion'
 import { uid } from './operations'
 import type { GanttChart } from './useGantt'
 
-/** Drawing a range, moving or resizing a bar and connecting two scheduled tasks. */
-export function ganttGestures(chart: GanttChart) {
+/** Keep the gesture in fractional days so it follows a scale change. Only
+ * the tooltip and the drop use the rounded span. */
+type Preview = { span: Span; shift?: number } & (
+  | { at: Span }
+  | { day: number; to: number }
+)
+
+/** Keep pointer updates inside the timeline. The rail and row layout stay put until release. */
+export function useGanttGestures(chart: GanttChart) {
+  const [gesture, setGesture] = useState<Preview | null>(null)
+  // The native pointer and edge-scroll handlers run just before paint. Waiting
+  // for a deferred render here leaves the bar one pointer event behind.
+  const present = (next: Preview) => flushSync(() => setGesture(next))
   const { api, tap, track, trayBox, rows, draft, setDraft, setWire, setLive, dropped,
     edges, unhover, blankAt, dayAt, rowAt, overChart } = chart
-  const { scroller, px, x } = chart.timeline
+  const { scroller, px, x, width } = chart.timeline
+  const box = (s: Span) => ({ left: x(s.start) + 1.5, width: width(s) })
+  const bounds = (p: Preview) => {
+    if ('at' in p) return box(p.at)
+    // A new bar starts as the whole day you pressed on. From there its end is right under the pointer.
+    const left = Math.min(x(p.day) + 1.5, x(p.to))
+    return { left, width: Math.max(6, Math.max(x(p.day + 1) - 1.5, x(p.to)) - left) }
+  }
+  const preview = gesture && { ...bounds(gesture), span: gesture.span, shift: gesture.shift }
   type Draft = NonNullable<GanttChart['draft']>
   const show = (next: Pick<Draft, 'sectionId' | 'span' | 'naming'> | null) => {
     capture()
@@ -22,43 +41,51 @@ export function ganttGestures(chart: GanttChart) {
     tap.current = !draft && e.target === track.current
     const row = e.target === track.current && blankAt(e.clientY)
     if (!row) return
-    const from = dayAt(e.clientX)
-    let span = selectionSpan(from, from)
+    const from = clamp(dayAt(e.clientX), firstDay, lastDay + 1)
+    const initial = selectionSpan(from, from)
     const scroll = edges()
-    const dated = () => setLive({ id: row.id, span, at: span, drawn: true })
+    let last: number | undefined
     const follow = (p: Point) => {
-      const next = selectionSpan(from, dayAt(p.x))
-      if (next.start === span.start && next.end === span.end) return
-      span = next
-      if (row.kind === 'add') setDraft((d) => d && { ...d, span })
-      else dated()
+      const to = clamp(dayAt(p.x), firstDay, lastDay + 1)
+      if (to === last) return
+      last = to
+      present({ day: initial.start, to, span: selectionSpan(from, to) })
     }
     press(e, {
       threshold: 4,
       mode: 'is-resizing-x',
-      begin: () => {
+      begin: () => flushSync(() => {
         tap.current = false
         unhover()
-        if (row.kind === 'add') return show({ sectionId: row.section.id, span, naming: false })
+        if (row.kind === 'add') return show({ sectionId: row.section.id, span: initial, naming: false })
         capture()
-        dated()
-      },
+        setLive({ id: row.id, span: initial, at: initial, drawn: true })
+      }),
       move: follow,
       tick: (p) => {
         scroll(p)
         follow(p)
       },
-      end: (_, commit) => {
+      end: (p, commit) => {
+        // Release can be at a different pixel from the last move, especially while scrolling.
+        const span = commit ? selectionSpan(from, dayAt(p.x)) : initial
         if (row.kind === 'add') {
-          if (!commit) return show(null)
+          if (!commit) {
+            setGesture(null)
+            return show(null)
+          }
           const el = scroller.current!
           const { scrollLeft } = el
-          flushSync(() => setDraft((d) => d && { ...d, naming: true }))
-          // The bar may still be growing, and the browser would pull its field into view with a jolt.
+          flushSync(() => {
+            setGesture(null)
+            setDraft((d) => d && { ...d, span, naming: true })
+          })
+          // Focusing the new field can pull the timeline sideways.
           el.scrollLeft = scrollLeft
           return
         }
         capture()
+        setGesture(null)
         setLive(null)
         if (commit) api.update(row.id, dates(span))
       },
@@ -71,16 +98,17 @@ export function ganttGestures(chart: GanttChart) {
     const group = mode === 'move' && api.selection.includes(task.id)
     const grab = dayAt(e.clientX)
     let span = from
-    let at = from
+    let last: number | undefined
     let out = false
     let ghost: HTMLElement | null = null
     const scroll = edges()
     const follow = (p: Point) => {
-      const t = trayBox.current?.getBoundingClientRect()
-      const over = mode === 'move' && !!t && p.y > t.top
-      if (over !== out) capture()
+      const tray = mode === 'move' ? trayBox.current : null
+      const over = !!tray && p.y > tray.getBoundingClientRect().top
+      const crossed = over !== out
+      if (crossed) capture()
       out = over
-      trayBox.current?.classList.toggle('target', out)
+      tray?.classList.toggle('target', out)
       if (out && !ghost) {
         ghost = document.body.appendChild(document.createElement('div'))
         ghost.className = 'ghost g-ghost'
@@ -91,31 +119,36 @@ export function ganttGestures(chart: GanttChart) {
         ghost.style.opacity = out ? '1' : '0'
       }
       const days = out ? 0 : dayAt(p.x) - grab
-      const next = editSpan(from, mode, days)
-      if (next.start === at.start && next.end === at.end) return
-      at = next
-      const whole = editSpan(from, mode, Math.round(days))
-      if (whole.start !== span.start || whole.end !== span.end) span = whole
-      setLive({ id: task.id, span, at, shift: group ? span.start - from.start : undefined })
+      if (days !== last) {
+        last = days
+        span = editSpan(from, mode, Math.round(days))
+        const at = editSpan(from, mode, days)
+        present({ at, span, shift: group ? at.start - from.start : undefined })
+      }
+      // Over the tray the bar glides home. Back over the days it glides to the pointer.
+      if (crossed) play()
     }
     press(e, {
       threshold: 3,
       mode: mode === 'move' ? 'is-dragging' : 'is-resizing-x',
-      begin: () => {
+      begin: () => flushSync(() => {
         unhover()
         if (!group) api.selection.clear()
-        setLive({ id: task.id, span, at })
-      },
+        setLive({ id: task.id, span: from, at: from })
+      }),
       move: follow,
       tick: (p) => {
         scroll(p)
         follow(p)
       },
-      end: (_, commit) => {
+      end: (p, commit) => {
+        if (commit) follow(p)
+        // From here the bar glides to its whole days.
         trayBox.current?.classList.remove('target')
         if (commit && out) dropped.current = { id: task.id, ghost: ghost! }
         else ghost?.remove()
         capture()
+        setGesture(null)
         setLive(null)
         if (!commit) return
         if (out && group) api.selection.schedule(null)
@@ -153,5 +186,5 @@ export function ganttGestures(chart: GanttChart) {
       },
     })
   }
-  return { show, draw, dragBar, connect }
+  return { show, draw, dragBar, connect, box, preview }
 }

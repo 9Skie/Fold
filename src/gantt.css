@@ -242,8 +242,9 @@
 /* What doesn't fit is only in its row: first "New task", then every letter. */
 @container (width < 66px) { .g-field .rename::placeholder { color: transparent; } }
 @container (width < 24px) { .g-field .rename { color: transparent; caret-color: var(--text); } }
-/* Drawn day by day. It is already under the pointer, so there is nothing to fade in. */
-.g-bar.drafted { z-index: 3; box-shadow: 0 0 0 1.5px var(--focus); transition: left 90ms var(--ease), width 90ms var(--ease), --tone 160ms; }
+/* While you draw, its end is exactly under the pointer. Let go and it glides to whole days. */
+.g-bar.drafted { z-index: 3; box-shadow: 0 0 0 1.5px var(--focus); transition: left 180ms var(--ease), width 180ms var(--ease), --tone 160ms; }
+.g-bar.drafted:is(.drawing, [data-bar]), .zooming .g-bar.drafted { transition: --tone 160ms; }
 .g-bar.drafted:not(.going) { opacity: 1 !important; translate: none !important; }
 
 .g-arrows { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }

@@ -40,10 +40,11 @@ test('press on a day in the empty row, drag, and name the new task right inside 
   await expect(page.locator('.g-cell')).toHaveClass(/on/)
   await f.drag({ x, y: row.cy }, { x: x + 3 * PX, y: row.cy }, async () => {
     expect((await f.box(draft)).cy, 'the new bar is under the pointer').toBeCloseTo(row.cy, 0)
-    await expect.poll(async () => Math.round((await f.box(draft)).width)).toBe(4 * PX - 3)
+    expect(Math.abs((await f.box(draft)).width - (3.5 * PX - 1.5))).toBeLessThan(1)
   })
   const field = page.locator('.g-field input')
   await expect(field).toBeFocused()
+  await expect.poll(async () => (await f.box(draft)).width, 'it glides to whole days').toBe(4 * PX - 3)
   const drawn = await f.box(draft)
   expect(await f.box(field), 'the name is written right inside the bar').toEqual(drawn)
   await page.keyboard.type('Gesture drawing')
@@ -60,6 +61,106 @@ test('press on a day in the empty row, drag, and name the new task right inside 
   expect([made.x, made.width], 'on the days you drew').toEqual([drawn.x, drawn.width])
   expect((await f.box(addRow(f, 'Art'))).y).toBeCloseTo(row.y, 0)
   await expect.poll(others).toBeCloseTo(before + 36, 0)
+})
+
+for (const [scale, px] of [['Day', 40], ['Week', 16], ['Month', 5]] as const) {
+  test(`${scale} grows from a whole day, follows the pointer both ways and glides to whole days on release`, async ({ fold: f }) => {
+    const { page } = f
+    await page.locator('.g-corner').getByText(scale, { exact: true }).click()
+    await expect(page.locator('.g-track')).not.toHaveClass(/zooming/)
+    const x = Math.round((await f.box(page.locator('.g-line.now'))).cx)
+    const y = (await f.box(addRow(f, 'Hall'))).cy
+    const days = Math.floor(320 / px)
+    const anchor = x + days * px
+    const draft = page.locator('.g-bar.drafted:not(.going)')
+    await page.mouse.move(anchor, y)
+    await page.mouse.down()
+    const day = { x: anchor - px / 2 + 1.5, right: anchor + px / 2 - 1.5 }
+    // The first few pixels already show the whole day you pressed on, in one piece.
+    await page.mouse.move(anchor + 5, y)
+    await expect.poll(async () => (await f.box(draft)).width).toBeGreaterThanOrEqual(px - 3)
+    // Reverse the gesture and make a small adjustment inside the same day.
+    for (const end of [anchor + 21, x, x + 1]) {
+      await page.mouse.move(end, y, { steps: 4 })
+      await expect.poll(async () => {
+        const b = await f.box(draft)
+        return Math.max(Math.abs(b.x - Math.min(day.x, end)), Math.abs(b.right - Math.max(day.right, end)))
+      }).toBeLessThan(1)
+      expect(await draft.evaluate((el) => el.getAnimations().some((a) =>
+        a instanceof CSSTransition && ['left', 'width'].includes(a.transitionProperty)))).toBe(false)
+    }
+    await page.mouse.up()
+    await expect(page.locator('.g-field input')).toBeFocused()
+    await expect.poll(async () => (await f.box(draft)).width).toBe((days + 1) * px - 3)
+    await page.keyboard.type('Long task')
+    await page.keyboard.press('Enter')
+    expect(await f.task('Long task')).toMatchObject({ date: today, endDate: addDays(today, days) })
+
+    const task = bar(f, 'Long task')
+    for (const side of ['right', 'left'] as const) {
+      const before = await f.box(task)
+      const grab = Math.round(side === 'right' ? before.right - 3 : before.x + 3)
+      const offset = 2 * px + Math.round(px * 0.35)
+      await f.drag({ x: grab, y: before.cy }, { x: grab + offset, y: before.cy }, async () => {
+        const distance = side === 'right' ? offset : -offset
+        await expect.poll(async () => (await f.box(task)).width).toBeCloseTo(before.width + distance, 1)
+      })
+      const width = before.width + (side === 'right' ? 2 : -2) * px
+      await expect.poll(async () => (await f.box(task)).width).toBe(width)
+    }
+    expect(await f.task('Long task')).toMatchObject({ date: addDays(today, 2), endDate: addDays(today, days + 2) })
+    await page.keyboard.press('ControlOrMeta+z')
+    expect(await f.task('Long task')).toMatchObject({ date: today, endDate: addDays(today, days + 2) })
+
+    // Pulled past its other end, it stays one whole day.
+    await expect.poll(async () => (await f.box(task)).width).toBe((days + 3) * px - 3)
+    const b = await f.box(task)
+    await f.drag({ x: b.right - 3, y: b.cy }, { x: b.x + 1, y: b.cy }, async () => {
+      expect((await f.box(task)).width).toBe(Math.max(6, px - 3))
+    })
+    expect(await f.task('Long task')).toMatchObject({ date: today, endDate: null })
+    expect((await f.box(task)).width).toBe(Math.max(6, px - 3))
+  })
+}
+
+test('a drag started during the switch to Month lands on the day under the pointer', async ({ fold: f }) => {
+  const { page } = f
+  const y = (await f.box(addRow(f, 'Hall'))).cy
+  const start = (await f.box(page.locator('.g-rail'))).right + 230
+  const end = start + 350
+  await page.locator('.g-corner').getByText('Month', { exact: true }).click()
+  await page.mouse.move(start, y)
+  await page.mouse.down()
+  await page.mouse.move(end, y, { steps: 5 })
+  await expect(page.locator('.g-track')).not.toHaveClass(/zooming/)
+  const draft = page.locator('.g-bar.drafted')
+  await expect.poll(async () => (await f.box(draft)).right).toBeCloseTo(end, 0)
+  await page.mouse.up()
+  const last = Math.floor((end - await dayX(f, 0)) / 5 + 0.5)
+  await draft.locator('input').fill('Zoom')
+  await page.keyboard.press('Enter')
+  expect((await f.task('Zoom')).endDate).toBe(addDays(today, last))
+})
+
+test('holding a long drawing at the edge keeps the end under the pointer while the timeline scrolls', async ({ fold: f }) => {
+  const { page } = f
+  const scroll = page.locator('.g-scroll')
+  const start = await scroll.evaluate((el) => el.scrollLeft)
+  const edge = Math.floor((await f.box(scroll)).right) - 8
+  const y = (await f.box(addRow(f, 'Hall'))).cy
+  await page.mouse.move(await dayX(f, 0), y)
+  await page.mouse.down()
+  await page.mouse.move(edge, y, { steps: 5 })
+  await expect.poll(() => scroll.evaluate((el) => el.scrollLeft)).toBeGreaterThan(start + 180)
+  const draft = page.locator('.g-bar.drafted')
+  expect((await f.box(draft)).right).toBeCloseTo(edge, 0)
+  await page.mouse.up()
+  await expect(draft.locator('input')).toBeFocused()
+  const last = Math.floor((edge - await dayX(f, 0)) / PX + 0.5)
+  await expect.poll(async () => (await f.box(draft)).width).toBe((last + 1) * PX - 3)
+  await page.keyboard.type('Scrolled')
+  await page.keyboard.press('Enter')
+  expect(await f.task('Scrolled')).toMatchObject({ date: today, endDate: addDays(today, last) })
 })
 
 test('one click makes a one-day task, escape or an empty name makes nothing', async ({ fold: f }) => {
@@ -130,10 +231,10 @@ test('a name never leaves its bar, and its row shows all of it', async ({ fold: 
   await page.mouse.move(start + 300, row.cy, { steps: 4 })
   await page.mouse.wheel(250, 0)
   await expect.poll(async () => (await f.box(draft)).x).toBeLessThan(start - 100)
+  await expect.poll(async () => (await f.box(draft)).right).toBeCloseTo(start + 300, 0)
   await page.mouse.up()
   await expect(field).toBeFocused()
   expect((await f.box(field)).x).toBeCloseTo(start, 0)
-  // The bar may still be growing.
   await expect.poll(async () => Math.round((await f.box(draft)).right - (await f.box(field)).right)).toBe(0)
   await page.keyboard.press('Escape')
 
@@ -742,7 +843,9 @@ test('a task without a date gets one in its own row, by a click or by drawing', 
 
   for (const days of [3, -3]) {
     await f.drag({ x, y: cy }, { x: x + days * PX, y: cy }, async () => {
-      expect((await f.box(bar(f, title))).cy, 'under the pointer').toBeCloseTo(cy, 0)
+      const drawing = await f.box(bar(f, title))
+      expect(drawing.cy, 'under the pointer').toBeCloseTo(cy, 0)
+      expect(drawing.width).toBeCloseTo((Math.abs(days) + 0.5) * PX - 1.5, 0)
     })
     expect(await f.task(title)).toMatchObject({ date: addDays(today, Math.min(2, 2 + days)), endDate: addDays(today, Math.max(2, 2 + days)) })
     await undo()

@@ -82,7 +82,7 @@ export const priorityWeight = (priority: Priority) => 2 ** priority
 export type TaskMap = ReadonlyMap<string, Task>
 export const indexTasks = (tasks: Task[]) => new Map(tasks.map((t) => [t.id, t]))
 
-export function statusOf(task: Task, tasks: TaskMap | Task[], today = dateKey()): Status {
+export function statusOf(task: Pick<Task, 'date' | 'endDate' | 'doneAt' | 'dependsOn'>, tasks: TaskMap | Task[], today = dateKey()): Status {
   if (task.doneAt) return 'done'
   if (!task.date) return 'unscheduled'
   if ((task.endDate || task.date) < today) return 'overdue'

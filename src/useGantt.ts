@@ -52,15 +52,15 @@ export function useGantt({ sections, tasks, prefs }: GanttOptions) {
   /** The row the keyboard is in. */
   const focused = useRef('')
 
-  /* What to show. While something is being dragged it already sits at its new dates. */
+  // Only giving an undated task its first bar can change the row layout.
   const shown = useMemo(() => {
-    if (!live) return tasks
+    if (!live || (!live.first && !live.drawn)) return tasks
     const now = previewDates(tasks, live, api.selection.ids)
     const card = now.find((t) => t.id === live.first)
     const top = card && topOf({ tasks: now }, card.sectionId, card.id)
     if (top) placeBefore(now, card.id, top)
     return now
-  }, [tasks, live?.id, live?.span, live?.first, live?.shift, api.selection.ids])
+  }, [tasks, live?.id, live?.span, live?.first, live?.drawn, live?.shift, api.selection.ids])
   /** A folded column opens for what you hold over the days, or you wouldn't see which day it is. */
   const opened = live && goal
   const folded = useMemo(
@@ -82,8 +82,8 @@ export function useGantt({ sections, tasks, prefs }: GanttOptions) {
   const { scroller, rail, origin, px, x, room, seen, reveal } = timeline
   const columns = useMemo(() => rows.flatMap((r, row) =>
     r.kind === 'section' ? [{ row, id: r.id, closed: r.closed }] : []), [rows])
-  const latest = useRef({ reveal, rows, columns })
-  useLayoutEffect(() => { latest.current = { reveal, rows, columns } })
+  const latest = useRef({ reveal, rows, columns, origin, px })
+  useLayoutEffect(() => { latest.current = { reveal, rows, columns, origin, px } })
   // Rows can close up while you look at the last ones.
   const first = Math.min(seen[2], total - (seen[3] - seen[2]))
   const last = first + seen[3] - seen[2]
@@ -93,6 +93,8 @@ export function useGantt({ sections, tasks, prefs }: GanttOptions) {
   /* Pointer to day and row */
   const dayAt = (px_: number) => {
     const el = scroller.current!
+    // A gesture can start before the change of scale has finished.
+    const { origin, px } = latest.current
     return origin + (px_ - el.getBoundingClientRect().left - rail.current!.offsetWidth + el.scrollLeft) / px
   }
   const rowAt = (y: number) => Math.floor((y - track.current!.getBoundingClientRect().top) / ROW)
