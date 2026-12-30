@@ -1,6 +1,6 @@
 import { Plus, X } from 'lucide-react'
 import { useApi } from './api'
-import { Adder, Check } from './ui'
+import { Adder, Check, Share } from './ui'
 import { Finished, Progress, Title } from './PanelFields'
 
 /** Radial can also select a column, or the list in the middle. Same panel, only a name and what's inside. */
@@ -13,7 +13,7 @@ export function GroupPanel({ id }: { id: string }) {
   const rows = section
     ? data.tasks.filter((t) => t.sectionId === id && !t.parentId && !t.deletedAt && !t.doneAt)
     : data.sections.filter((s) => s.listId === id && !s.deletedAt)
-  const progress = api.groups.get(id)?.percent ?? 0
+  const progress = api.groups.get(id)?.percent
   // New tasks go to the top and new columns to the end, as everywhere.
   const add = (
     <div data-flip={`panel-${id}-add`}>
@@ -39,7 +39,7 @@ export function GroupPanel({ id }: { id: string }) {
           <div className="panel-title">
             <Title id={id} value={(section ?? list).title} change={(title) => api.retitle(id, title)} />
           </div>
-          <Progress value={progress} />
+          {progress != null && <Progress value={progress} />}
           <div className="subs">
             {section && add}
             {rows.map((r) => (
@@ -48,7 +48,7 @@ export function GroupPanel({ id }: { id: string }) {
                   <Check on={api.leaving.has(r.id)} priority={r.priority} label={r.title} toggle={() => api.toggle(r.id)} />
                 )}
                 <button className="name" onClick={() => api.open(r.id)}>{r.title}</button>
-                <span className="tnum">{'priority' in r ? r.progress : api.groups.get(r.id)?.percent ?? 0}%</span>
+                {!('priority' in r) && <Share percent={api.groups.get(r.id)?.percent} />}
               </div>
             ))}
             {!section && add}

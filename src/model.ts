@@ -14,7 +14,7 @@ export interface Section {
   id: string
   listId: string
   title: string
-  retired?: number // completed tasks purged, still counted as progress
+  retired?: number // purged tasks in the completed history
 }
 export interface Attachment {
   id: string
@@ -30,7 +30,8 @@ export interface Task {
   body: string
   attachments: Attachment[]
   priority: Priority
-  progress: number // 0–100, computed for parents. Only doneAt marks a task complete.
+  progress: number // 0–100, averaged from open children when present
+  manualProgress?: number // the task's own slider value while subtasks determine progress
   date: string | null // local YYYY-MM-DD, single date or start
   endDate: string | null // optional inclusive end
   /** Tasks have days, not hours. Earlier versions of Fold don't open a library without these. */

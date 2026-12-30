@@ -40,6 +40,14 @@
 .slice[data-ring='2'] { --own: var(--rest-2); }
 .slice:is([data-ring='-1'], [data-ring='3']) { --own: var(--thin); }
 .slice[data-kind='column'] { --own: var(--column); --own-full: var(--column-full); --ink: var(--pick-text); }
+.slice[data-unsorted][data-kind='column'], .hub[data-unsorted][data-kind='column']:not(.selected) {
+  --own: color-mix(in srgb, var(--column) 80%, var(--bg));
+}
+.slice[data-unsorted][data-kind='task']:not(:hover, .selected) {
+  --rest: color-mix(in srgb, var(--own) 60%, var(--bg));
+  --done: color-mix(in srgb, var(--own-full) 50%, var(--bg));
+  --ink: color-mix(in srgb, var(--text) 10%, var(--text-2));
+}
 .slice:hover {
   --rest: color-mix(in srgb, var(--text) 9%, var(--own));
   --done: color-mix(in srgb, var(--text) 9%, var(--own-full));
@@ -63,6 +71,7 @@
   transition: fill 0s 48ms;
 }
 .slice .strong { font-weight: 620; }
+.slice .share { font-size: 0.92em; font-weight: 510; fill-opacity: 0.7; font-variant-numeric: tabular-nums; }
 .slice { transition: opacity 200ms; }
 .slice:is(.leaving, .lifted) { opacity: 0.35; }
 /* Where it would go: between two others, or at the outer end of the one that takes it in. */

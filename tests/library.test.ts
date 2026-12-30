@@ -4,10 +4,10 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSy
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Library } from '../desktop/library'
-import { blank, createTask, trashItem, emptyTrash } from '../src/operations'
+import { blank, createTask, trashItem, emptyTrash, moveTask, toggleCompletion } from '../src/operations'
 import { INBOX } from '../src/model'
 import { attachmentUrl } from '../src/api'
-import { Store } from '../src/store'
+import { readLibrary, Store } from '../src/store'
 
 test('discarding an upload only removes a file that has never been saved', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'fold-upload-'))
@@ -187,6 +187,37 @@ test('slider edits update ancestors only, including after a reorder and undo', (
   assert.equal(store.redo(), false)
   assert.equal(parent.progress, 0)
   store.flush()
+})
+
+test('the last checked subtask releases the parent slider and reopening it restores the average', () => {
+  const data = blank()
+  const parent = createTask(INBOX, 'Draft', null, { progress: 25 })
+  const first = createTask(INBOX, 'Outline', parent.id, { progress: 100 })
+  const last = createTask(INBOX, 'Review', parent.id)
+  data.tasks.push(parent)
+  let saved = data
+  const store = new Store(data, (next) => { saved = next })
+  const progress = () => store.task(parent.id)!.progress
+  store.edit((d) => d.tasks.push(first, last))
+  assert.equal(progress(), 50)
+  store.edit((d) => toggleCompletion(d, first.id))
+  assert.equal(progress(), 0)
+  store.updateTask(last.id, { progress: 60 })
+  assert.equal(progress(), 60)
+  store.edit((d) => toggleCompletion(d, last.id))
+  assert.equal(progress(), 25)
+  store.undo()
+  assert.equal(progress(), 60)
+  store.redo()
+  store.updateTask(parent.id, { progress: 80 })
+  store.flush()
+  const reopened = new Store(readLibrary(saved)!, () => {})
+  assert.equal(reopened.task(parent.id)!.progress, 80)
+  reopened.edit((d) => toggleCompletion(d, first.id))
+  assert.equal(reopened.task(parent.id)!.progress, 100)
+  reopened.edit((d) => moveTask(d, first.id, INBOX, null))
+  assert.equal(reopened.task(parent.id)!.progress, 80)
+  reopened.flush()
 })
 
 test('rejected edits preserve history, field validation and graph invariants', () => {

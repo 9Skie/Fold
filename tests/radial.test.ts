@@ -33,7 +33,7 @@ test('columns split evenly, priority changes a slice’s size but never its prog
   assert.equal(radialTree(list, [a, b], tasks).progress, 35)
 })
 
-test('finished tasks leave the wheel and still count; 100% alone does not leave', () => {
+test('checked-off tasks leave the wheel and the average, while 100% stays', () => {
   const { list, columns } = start()
   const tasks = columns.map((c) => createTask(c.id, 'full', null, { progress: 100 }))
   tasks.push(createTask(columns[0].id, 'almost', null, { progress: 99 }))
@@ -45,6 +45,8 @@ test('finished tasks leave the wheel and still count; 100% alone does not leave'
   const after = radialTree(list, columns, tasks)
   assert.deepEqual(after.children[0].children.map((n) => n.title), ['almost'])
   assert.equal(after.children[0].progress, 99)
+  tasks[1].progress = 25
+  assert.equal(radialTree(list, columns, tasks).progress, 75)
 })
 
 test('subtasks sit outside their parent and share exactly its width', () => {
@@ -63,7 +65,7 @@ test('subtasks sit outside their parent and share exactly its width', () => {
   const after = radialTree(list, columns, data.tasks)
   assert.equal(findNode(after, math.id), null)
   assert.equal(findNode(after, find('DIY').id)!.children.length, 0)
-  assert.equal(findNode(after, find('DIY').id)!.progress, 100)
+  assert.equal(findNode(after, find('DIY').id)!.progress, 0)
 })
 
 test('an empty list is just the middle and one faint ring', () => {
@@ -226,6 +228,21 @@ test('a name takes more lines, then smaller letters, then splits a long word, an
   // With room for one line, a long word is cut but never split as well.
   assert.deepEqual(name('Incomprehensibilities', thin).lines, ['Incomprehensibi…'])
   assert.deepEqual(name('Notes on the incomprehensible', thin).lines, ['Notes on the…'])
+})
+
+test('a column says how far along it is below its name, unless that would cost the name', () => {
+  const { list, data, columns } = start()
+  const { arcs } = layoutWheel(radialTree(list, columns, data.tasks))
+  for (const arc of arcs.values()) assert.equal(!!arc.share, arc.kind === 'column' && arc.id !== list.defaultSectionId)
+  assert.equal(arcs.get(list.defaultSectionId!)!.unsorted, true)
+  assert.equal(arcs.get(data.tasks.find((t) => t.title === 'Trailer')!.id)!.unsorted, true)
+  const column = arcs.get(columns[0].id)!
+  assert.equal(labelFor('Hall', column, 340, measure)!.share, true)
+  // With room for just one line, that is the name.
+  const thin = labelFor('Hall', { ...column, a1: column.a0 + 0.16 }, 340, measure)!
+  assert.deepEqual([thin.lines, thin.share], [['Hall'], false])
+  // Nothing in it, nothing to say.
+  assert.equal(radialTree(list, columns, []).children[0].share, false)
 })
 
 test('however little room there is, a long word is split as rarely as possible and never leaves a letter alone', () => {

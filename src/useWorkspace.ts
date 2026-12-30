@@ -164,7 +164,7 @@ export function useWorkspace(initial: Data | null, close: () => void) {
     keys,
     taskById,
     place,
-    groups: useMemo(() => summarize(data), [data.tasks, data.sections]),
+    groups: useMemo(() => summarize(data), [data.lists, data.tasks, data.sections]),
     today,
     selected,
     leaving: completion.leaving,

@@ -113,7 +113,7 @@ function TaskPanel({ task, wide, setWide }: { task: Task; wide: boolean; setWide
           </div>
           <Progress
             value={task.progress}
-            change={active.length || task.retired || kids.some((t) => t.doneAt) || task.doneAt ? undefined : (progress) => api.update(task.id, { progress })}
+            change={active.length || task.doneAt ? undefined : (progress) => api.update(task.id, { progress })}
           />
           <div className="chips">
             <Chip
@@ -149,7 +149,6 @@ function TaskPanel({ task, wide, setWide }: { task: Task; wide: boolean; setWide
               <div key={t.id} className="sub" data-flip={'panel-' + t.id}>
                 <Check on={api.leaving.has(t.id)} priority={t.priority} label={t.title} toggle={() => api.toggle(t.id)} />
                 <button className="name" onClick={() => api.open(t.id)}>{t.title}</button>
-                {t.progress > 0 && <span className="tnum">{t.progress}%</span>}
               </div>
             ))}
             {!task.doneAt && (

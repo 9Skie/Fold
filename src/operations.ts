@@ -140,9 +140,16 @@ export function branch(tasks: Task[], rootId: string) {
 }
 
 // Work bottom up so nested progress never depends on display order.
-// Completed children still count in Trash, with their contribution retained after a purge.
-export function reconcile(data: Data) {
+export function reconcile(data: Data, previous?: Data) {
   const children = byParent(data.tasks)
+  // Remember which tasks gained their first subtask or lost their last one.
+  // A newly duplicated branch already has its own copy of the slider value.
+  const priorParents = new Set<string>()
+  const sliders = new Map<string, number>()
+  for (const t of previous?.tasks ?? []) {
+    if (t.parentId) priorParents.add(t.parentId)
+    if (t.progress && !t.doneAt && !t.retired && children.has(t.id)) sliders.set(t.id, t.progress)
+  }
   const queue = data.tasks.filter((t) => !t.parentId)
   for (let i = 0; i < queue.length; i++) {
     for (const t of children.get(queue[i].id) ?? []) queue.push(t)
@@ -151,25 +158,33 @@ export function reconcile(data: Data) {
   for (const task of queue.reverse()) {
     task.time = task.duration = null
     if (task.deletedAt) continue
-    rollUp(task, children.get(task.id) ?? [])
+    const kids = children.get(task.id)
+    const wasParent = priorParents.has(task.id)
+    if (!kids && !task.retired && !wasParent) continue
+    if (!wasParent && sliders.has(task.id)) task.manualProgress = sliders.get(task.id)
+    rollUp(task, kids ?? [])
+    if (!kids && !task.retired) delete task.manualProgress
   }
 }
 
 /** Recalculate a single parent. A slider drag only needs this along one path. */
 export function rollUp(task: Task, kids: Task[]) {
-  let count = task.retired
-  let sum = count * 100
+  let count = 0
+  let sum = 0
   for (const child of kids) {
-    if (child.deletedAt && !child.doneAt) continue
+    if (child.deletedAt || child.doneAt) continue
     count++
-    sum += child.doneAt ? 100 : child.progress
-    // Reopening a child brings its ancestors back. Progress never checks a box.
-    if (task.doneAt && !child.doneAt) {
-      task.doneAt = null
-      delete task.previousProgress
-    }
+    sum += child.progress
   }
-  if (count) task.progress = averageProgress(sum, count)
+  if (count) {
+    // Reopening a child brings its ancestors back. Progress never checks a box.
+    task.doneAt = null
+    delete task.previousProgress
+    task.progress = averageProgress(sum, count)
+  } else if (!task.doneAt) {
+    // Older libraries only saved the average, including checked-off children.
+    task.progress = task.manualProgress ?? 0
+  }
 }
 
 /** A parent checkbox applies to the subtree. Reopen only its own batch. */
@@ -233,12 +248,15 @@ export function patchTask(data: Data, id: string, patch: Patch) {
     }
     task.dependsOn = Array.from(new Set(dependsOn))
   }
-  updateFields(task, fields)
+  updateFields(task, fields, fields.progress !== undefined && data.tasks.some((t) => t.parentId === id))
 }
 
-export function updateFields(task: Task, { progress, ...fields }: Omit<Patch, 'dependsOn'>) {
-  if (progress !== undefined && !task.doneAt)
+export function updateFields(task: Task, { progress, ...fields }: Omit<Patch, 'dependsOn'>, hasChildren = false) {
+  if (progress !== undefined && !task.doneAt) {
     task.progress = Math.max(0, Math.min(100, Math.round(progress)))
+    if (task.progress && (hasChildren || task.retired)) task.manualProgress = task.progress
+    else delete task.manualProgress
+  }
   Object.assign(task, fields)
   if (!task.date) task.endDate = null
   if (task.date && task.endDate && task.endDate < task.date) task.endDate = task.date

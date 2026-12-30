@@ -69,7 +69,7 @@ export class Store {
     const previous = this.state.data
     const next = structuredClone(previous)
     change(next)
-    reconcile(next)
+    reconcile(next, previous)
     validate(next)
     next.tasks = shareRows(previous.tasks, next.tasks)
     next.sections = shareRows(previous.sections, next.sections)

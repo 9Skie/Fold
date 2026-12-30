@@ -44,6 +44,10 @@ export function Sidebar({ page, go, prefs, naming, setNaming, createList, settin
   const [renaming, setRenaming] = useState<string | null>(null)
   const { data, today } = api
   const count = (id: string) => api.groups.get(id)?.open || null
+  const listTitle = (list: List) => {
+    const percent = api.groups.get(list.id)?.percent
+    return percent == null ? list.title : `${list.title} · ${percent}% complete`
+  }
   const lists = data.lists.filter((l) => l.id !== INBOX && !l.deletedAt)
 
   const row = (id: string, name: string, glyph: ReactNode, num?: number | null) => (
@@ -139,7 +143,7 @@ export function Sidebar({ page, go, prefs, naming, setNaming, createList, settin
               }}
             >
               <ListIcon {...icon} />
-              <span className="name" title={`${l.title} · ${api.groups.get(l.id)?.percent ?? 0}% complete`}>{l.title}</span>
+              <span className="name" title={listTitle(l)}>{l.title}</span>
               <button
                 className="icon small"
                 title="Delete list"

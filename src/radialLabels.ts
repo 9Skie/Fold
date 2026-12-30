@@ -9,6 +9,8 @@ export interface Label {
   size: number
   /** Columns and the middle are bolder. */
   strong: boolean
+  /** There is room for its progress on a line of its own below. */
+  share?: boolean
 }
 export type Measure = (text: string, size: number, strong: boolean) => number
 type Width = (text: string) => number
@@ -93,23 +95,25 @@ export function labelFor(title: string, a: Arc, radius: number, measure: Measure
     const across = (((count - 1) * 1.25 + 1.15) * size) / 2
     return [Math.max(a.r0 * radius + pad, across / Math.tan(half)), Math.sqrt(Math.max(0, (a.r1 * radius - pad) ** 2 - across ** 2))]
   }
-  const label = (lines: string[], size: number, [from, to]: number[]): Label => {
-    const long = Math.max(...lines.map((l) => measure(l, size, strong)))
+  const label = (lines: string[], size: number, [from, to]: number[], share = false): Label => {
+    const long = Math.max(share ? measure('100%', size, strong) : 0, ...lines.map((l) => measure(l, size, strong)))
     // In the middle of its ring, or further out where the slice is wide enough.
     const r = Math.max(from + long / 2, Math.min(to - long / 2, (a.r0 + a.r1) * radius / 2))
-    return { lines, tilt: (a.a0 + a.a1) / 2 > Math.PI ? 90 : -90, r: r / radius, size, strong }
+    return { lines, tilt: (a.a0 + a.a1) / 2 > Math.PI ? 90 : -90, r: r / radius, size, strong, share }
   }
   // In full if at all possible: on as few lines as it takes, a little smaller, or closer to the ends. Then with long words split, as rarely as it takes.
-  for (const split of [false, true]) {
+  // Its progress goes below if that leaves the name whole.
+  const ways = [false, true].flatMap((split) => (a.share ? [true, false] : [false]).map((share) => ({ split, share })))
+  for (const { split, share } of ways) {
     let best: Label | null = null
     for (const pad of [6, 3.5]) {
       for (const size of sizes) {
         for (let count = 1; count < (best?.lines.length ?? 6); count++) {
-          const [from, to] = stretch(size, count, pad)
-          if (to - from < size) break
+          const [from, to] = stretch(size, count + Number(share), pad)
+          if (to - from < (share ? measure('100%', size, strong) : size)) break
           const lines = whole(title, to - from, (t) => measure(t, size, strong), count, split)
           if (!lines) continue
-          best = label(lines, size, [from, to])
+          best = label(lines, size, [from, to], share)
           if (!split) return best
         }
       }

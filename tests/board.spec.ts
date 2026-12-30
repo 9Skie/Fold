@@ -223,14 +223,18 @@ test('columns reorder by dragging their name', async ({ fold: f }) => {
   await expect(f.page.locator('.column h2')).toHaveText(['Art', 'Hall', 'Lab', 'Video'])
 })
 
-test('columns and the whole list say how far along they are, the same as Radial', async ({ fold: f }) => {
+test('columns and the whole list say how far along they are, the same in every view', async ({ fold: f }) => {
   const { page } = f
   // The view you left is still fading.
   const column = (name: string) => page.locator('.view:not([aria-hidden]) .column', { has: page.locator('h2', { hasText: name }) })
   const head = (name: string) => column(name).locator('.column-head')
   const share = (name: string) => head(name).locator('.share')
   const whole = page.locator('.topbar .share')
-  const names = ['Hall', 'Lab', 'Art', 'Video']
+  const names = ['Hall', 'Lab', 'Art']
+  // Video is the renamed Unsorted column. Its tasks still appear in all views.
+  await expect(share('Video')).toHaveCount(0)
+  await expect(column('Video')).toHaveAttribute('data-unsorted', 'true')
+  await expect(f.row('Trailer')).toBeVisible()
   const read = async () => Object.fromEntries(await Promise.all(names.map(async (n) => [n, await share(n).textContent()])))
   const board = await read()
   const list = await whole.textContent()
@@ -239,22 +243,31 @@ test('columns and the whole list say how far along they are, the same as Radial'
   for (const name of names) await expect(page.locator(`.slice[aria-label^="${name},"]`)).toHaveAttribute('aria-label', new RegExp(`\\b${board[name]}`))
   await expect(page.locator('.hub')).toHaveAttribute('aria-label', new RegExp(`\\b${list}`))
   await expect(whole).toHaveText(list!)
+  for (const name of names) await expect(page.locator(`.slice[aria-label^="${name},"] .share`)).toHaveText(board[name]!)
+  await expect(page.locator('.slice[data-kind="task"] .share')).toHaveCount(0)
+  await expect(page.locator('.slice[data-unsorted][data-kind="column"] .share')).toHaveCount(0)
+  await expect(page.locator('.slice[data-unsorted][aria-label^="Trailer,"]')).toBeVisible()
+  await f.view('Gantt')
+  for (const name of names) await expect(page.locator('.g-name.group', { has: page.locator('h2', { hasText: name }) }).locator('.share')).toHaveText(board[name]!)
+  await expect(whole).toHaveText(list!)
+  await expect(page.locator('.g-name.group[data-unsorted] .share')).toHaveCount(0)
+  await expect(page.locator('.g-bar[data-unsorted][data-title="Trailer"]')).toBeAttached()
+  await expect(page.locator('.g-loose [data-unsorted] .loose[title="Closing montage"]')).toBeVisible()
   await f.view('Kanban')
+  // A task only shows a fill. Its number is in the task itself.
+  await expect(f.row('Values')).not.toContainText('%')
 
-  // It follows the work: four tasks in Art, and one of them halfway.
-  const before = parseInt(board.Art!)
+  // Art starts with 105 points of progress across seven tasks.
+  expect(board.Art).toBe('15%')
   await f.row('Colors').click()
   await page.getByRole('slider', { name: 'Progress' }).fill('100')
-  await expect.poll(async () => parseInt((await share('Art').textContent())!)).toBeGreaterThan(before)
-  const now = await share('Art').textContent()
-  await expect(share('Art')).not.toHaveAttribute('title')
-  // Finished ones are off the board and still count. Pointing at the number says so.
+  await expect(share('Art')).toHaveText('29%')
   await f.row('Colors').getByRole('checkbox').click()
   await expect(f.row('Colors')).toHaveCount(0)
-  await expect(share('Art')).toHaveText(now!)
-  await expect(share('Art')).toHaveAttribute('title', 'Includes 1 completed')
+  await expect(share('Art')).toHaveText('18%')
+  await expect(share('Art')).not.toHaveAttribute('title')
 
-  // In line with the numbers on the cards. Only on the name itself does the button to delete take its place.
+  // In line with the note icons on the cards. Only on the name itself does the button to delete take its place.
   // Once the note has closed: until then the columns are still getting wider.
   await page.waitForTimeout(450)
   const number = await f.box(share('Lab'))

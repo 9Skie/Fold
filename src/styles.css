@@ -15,6 +15,7 @@
   --text: #ececee;
   --text-2: #a5a5ad;
   --text-3: #7f7f88;
+  --unsorted-heading: color-mix(in srgb, var(--text-2) 60%, var(--text-3));
   --solid: #ececee;
   --on-solid: #1b1b1d;
   --focus: #ffffff70;

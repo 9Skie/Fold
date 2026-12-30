@@ -67,6 +67,8 @@ const Slice = memo(function Slice({ id, name, ring, radius, label, shift, ink, a
   const rim = far - arc.rim * Math.min(RIM, (far - near) * 0.45)
   const done = near + (rim - near) * (arc.progress / 100)
   const r = ((arc.r0 + arc.r1) / 2 + shift) * radius
+  const count = label ? label.lines.length + Number(!!label.share) : 0
+  const row = (i: number) => (i - (count - 1) / 2) * label!.size * 1.25
   const turn = label?.tilt == null ? 0 : (mid * 180) / Math.PI + label.tilt
   return (
     <g
@@ -74,6 +76,7 @@ const Slice = memo(function Slice({ id, name, ring, radius, label, shift, ink, a
       data-slice={name && id}
       data-task={name && arc.kind === 'task' ? id : undefined}
       data-kind={arc.kind}
+      data-unsorted={arc.unsorted || undefined}
       data-ring={Math.min(ring, 3)}
       role="treeitem"
       aria-selected={selected}
@@ -95,13 +98,19 @@ const Slice = memo(function Slice({ id, name, ring, radius, label, shift, ink, a
           opacity={ink}
         >
           {label.lines.map((line, i) => (
-            <tspan key={i} x={0} y={(i - (label.lines.length - 1) / 2) * label.size * 1.25}>{line}</tspan>
+            <tspan key={i} x={0} y={row(i)}>{line}</tspan>
           ))}
+          {label.share && <tspan className="share" x={0} y={row(count - 1)}>{Math.round(arc.progress)}%</tspan>}
         </text>
       )}
     </g>
   )
 })
+
+function accessibleName(item: Pick<Look, 'title' | 'kind' | 'progress' | 'share' | 'unsorted'>) {
+  if (item.kind === 'task' || item.share) return `${item.title}, ${item.progress}%`
+  return `${item.title}, ${item.unsorted ? 'excluded from list progress' : item.kind}`
+}
 
 /** The wheel itself. While it moves, only this is drawn again. */
 export function Disc({ wheel, radius, settled, selected, carried }: {
@@ -131,7 +140,7 @@ export function Disc({ wheel, radius, settled, selected, carried }: {
             key={look.id}
             {...look}
             radius={radius}
-            name={arc && `${arc.title}, ${arc.progress}%`}
+            name={arc && accessibleName(arc)}
             selected={!!arc && (look.id === selected || selection.ids.has(look.id))}
             lifted={carried.has(look.id)}
             // Not when zooming: fading hundreds at once costs frames, and they close too fast to tell.
@@ -144,17 +153,18 @@ export function Disc({ wheel, radius, settled, selected, carried }: {
         data-slice={root.id}
         data-task={root.kind === 'task' ? root.id : undefined}
         data-kind={root.kind}
+        data-unsorted={root.unsorted || undefined}
         role="treeitem"
         aria-selected={(root.id === selected || selection.ids.has(root.id))}
-        aria-label={`${root.title}, ${root.progress}%`}
+        aria-label={accessibleName(root)}
       >
         <circle className="disc" r={hub} />
         {root.priority > 0 && <circle className="rim" r={hub - band / 2} strokeWidth={band} />}
         <g opacity={middle.ink} transform={`scale(${Math.min(1, radius / (middle.at ?? radius))})`}>
           <text fontSize={size} className="name">
-            {lines.map((line, i) => <tspan key={i} x={0} y={(i - lines.length / 2) * high + 1}>{line}</tspan>)}
+            {lines.map((line, i) => <tspan key={i} x={0} y={(i - (lines.length - 1 + Number(middle.node.share)) / 2) * high + 1}>{line}</tspan>)}
           </text>
-          <text fontSize={Math.min(12.5, size)} className="share" y={lines.length && (lines.length / 2) * high + 3}>{middle.node.progress}%</text>
+          {middle.node.share && <text fontSize={Math.min(12.5, size)} className="share" y={lines.length && (lines.length / 2) * high + 3}>{middle.node.progress}%</text>}
         </g>
         <path className="cap" d={capShape({ a0: 0, a1: TAU, r1: edges[0] }, radius)} />
       </g>

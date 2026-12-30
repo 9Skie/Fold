@@ -33,7 +33,10 @@
 .column-head h2, .column-head .rename { font-weight: 600; font-size: 14.5px; }
 .column-head h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .column-head .num { color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
-/* In line with the numbers on the cards. The button to delete takes its place. */
+.column[data-unsorted] .column-head:not(:hover) h2 { color: var(--unsorted-heading); }
+.column[data-unsorted] .cards > .node { background-color: color-mix(in srgb, var(--card) 55%, var(--bg)); }
+.column[data-unsorted] .row:not(.current, [data-marked], .done, :hover, :focus-visible) .title { color: var(--text-2); }
+/* The button to delete takes its place. */
 .column-head .share { margin-left: auto; transition: opacity 120ms; }
 .column-head .icon { position: absolute; right: 2px; opacity: 0; transition: opacity 120ms, background 120ms, color 120ms; }
 .column-head:hover .icon, .column.lit .column-head .icon, .column-head .icon:focus-visible { opacity: 1; }
@@ -196,7 +199,7 @@ body > .drop-line { transition-property: top, left, width, opacity; }
 .fills.nested > .row > .tools { right: 4px; }
 /* On hover or where the keyboard is, but not left behind after a click. */
 .row:is(:hover, .lit, .by-keyboard :focus-within) .tools { opacity: 1; }
-/* The two buttons take the place of the number, and a long title fades out before it reaches them. */
+/* The two buttons take the place of the note icon, and a long title fades out before it reaches them. */
 .row .extra { transition: opacity 120ms; }
 .row:is(:hover, .lit, .by-keyboard :focus-within) .extra { opacity: 0; }
 .node .row.leaving :is(.tools, .extra), .node.lifted > .row > .tools { opacity: 0; }

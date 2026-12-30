@@ -112,12 +112,7 @@ export const TaskRow = memo(function TaskRow({
         <span className="title">{t.title}</span>
         {t.date && <span className="when">{shortRange(t, today)}</span>}
       </div>
-      {(t.body || t.progress > 0) && (
-        <div className="extra">
-          {t.body && <AlignLeft size={13} aria-label="Has notes" />}
-          {t.progress > 0 && t.progress + '%'}
-        </div>
-      )}
+      {t.body && <div className="extra"><AlignLeft size={13} aria-label="Has notes" /></div>}
       <div className="tools">
         <button
           className="icon small"

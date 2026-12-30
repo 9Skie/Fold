@@ -70,15 +70,21 @@ test('title, progress and subtasks', async ({ fold: f }) => {
   const panel = page.getByRole('complementary', { name: 'Task' })
   await expect(panel.locator('.progress')).toContainText('30%')
 
-  // A finished one still counts, and stays a click away.
+  // Only Value counts now. Hue stays a click away.
   await panel.getByRole('checkbox', { name: 'Complete Hue' }).click()
-  await expect(panel.locator('.progress')).toContainText('50%')
+  await expect(panel.getByRole('slider')).toHaveValue('0')
   await expect(panel.locator('.sub .name')).toHaveText(['Value'])
   await panel.getByRole('button', { name: '1 completed' }).click()
   await expect(panel.locator('.sub .name')).toHaveText(['Value', 'Hue'])
   await panel.locator('.sub.done').getByRole('checkbox').click()
   await expect(panel.locator('.progress')).toContainText('30%')
   await expect(panel.getByRole('button', { name: /completed$/ })).toHaveCount(0)
+  await panel.getByRole('checkbox', { name: 'Complete Value', exact: true }).click()
+  await expect(panel.getByRole('slider')).toHaveValue('60')
+  await panel.getByRole('checkbox', { name: 'Complete Hue' }).click()
+  await expect(panel.getByRole('slider')).toBeEnabled()
+  await panel.getByRole('slider').fill('85')
+  await expect(panel.getByRole('slider')).toHaveValue('85')
 })
 
 test('in Radial, Enter in the subtask field adds that subtask and nothing else', async ({ fold: f }) => {

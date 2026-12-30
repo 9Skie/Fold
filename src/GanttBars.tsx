@@ -107,6 +107,7 @@ export function GanttBars({ chart }: { chart: GanttChart }) {
           <div
             key={id}
             data-bar={id}
+            data-unsorted={api.groups.get(task.sectionId)?.unsorted || undefined}
             {...api.selection.mark(id)}
             data-flip={'bar-' + id}
             data-title={task.title}

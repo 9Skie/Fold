@@ -4,6 +4,11 @@ import {
 import type { Priority } from './model'
 import { fadeAway } from './motion'
 
+/** Only groups with contributing work show a percentage. */
+export function Share({ percent }: { percent?: number | null }) {
+  return percent == null ? null : <span className="share">{percent}%</span>
+}
+
 export function Check({ on, priority = 0, label, toggle }: {
   on: boolean
   priority?: Priority

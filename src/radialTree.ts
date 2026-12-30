@@ -12,6 +12,8 @@ interface Index {
 export class Node {
   readonly children: Node[] = []
   readonly weight: number
+  readonly progress: number
+  readonly share: boolean
   parent: Node | null = null
   start = -1
   end = -1
@@ -25,11 +27,14 @@ export class Node {
     readonly id: string,
     readonly title: string,
     readonly kind: 'list' | 'column' | 'task',
-    readonly progress: number,
+    percent: number | null,
     readonly priority: Priority = 0,
+    readonly unsorted = false,
   ) {
     index.byId.set(id, this)
     this.weight = priorityWeight(priority)
+    this.progress = percent ?? 0
+    this.share = kind !== 'task' && percent !== null
   }
 
   add(child: Node) {
@@ -40,17 +45,18 @@ export class Node {
   }
 }
 
-export function radialTree(list: List, sections: Section[], tasks: Task[], groups: Groups = summarize({ sections, tasks })): Node {
+export function radialTree(list: List, sections: Section[], tasks: Task[], groups: Groups = summarize({ lists: [list], sections, tasks })): Node {
   const index: Index = { byId: new Map(), order: [] }
   const { byId, order } = index
-  const root = new Node(index, list.id, list.title, 'list', groups.get(list.id)?.percent ?? 0)
+  const root = new Node(index, list.id, list.title, 'list', groups.get(list.id)?.percent ?? null)
   for (const s of sections) {
-    if (s.listId === list.id && !s.deletedAt)
-      root.add(new Node(index, s.id, s.title, 'column', groups.get(s.id)?.percent ?? 0))
+    if (s.listId !== list.id || s.deletedAt) continue
+    const group = groups.get(s.id)
+    root.add(new Node(index, s.id, s.title, 'column', group?.percent ?? null, 0, group?.unsorted))
   }
   // Library order is sibling order. A child can precede its parent.
   const shown = tasks.filter((t) => !t.deletedAt && !t.doneAt && byId.get(t.sectionId)?.kind === 'column')
-  for (const t of shown) new Node(index, t.id, t.title, 'task', t.progress, t.priority)
+  for (const t of shown) new Node(index, t.id, t.title, 'task', t.progress, t.priority, byId.get(t.sectionId)!.unsorted)
   for (const t of shown) byId.get(t.parentId ?? t.sectionId)?.add(byId.get(t.id)!)
 
   const stack = [root]

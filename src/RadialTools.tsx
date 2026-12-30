@@ -30,8 +30,8 @@ export function Tip({ host, tree, root }: { host: RefObject<HTMLDivElement | nul
       if (node && id !== over) {
         const word = wordFor(node)
         name.textContent = node.title
-        // It never wraps in between.
-        share.textContent = `${word[0].toUpperCase() + word.slice(1)}\u00a0·\u00a0${node.progress}%`
+        // A task shows its progress as a fill, and the number once it is open. The two never wrap in between.
+        share.textContent = word[0].toUpperCase() + word.slice(1) + (node.share ? `\u00a0·\u00a0${node.progress}%` : '')
       }
       // Above the pointer, or below it at the top edge. Never under it.
       const { left, top, width } = view.getBoundingClientRect()

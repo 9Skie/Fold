@@ -14,7 +14,7 @@ import {
   toggleCompletion,
   trashItem,
 } from '../src/operations'
-import { groupProgress } from '../src/radialLayout'
+import { groupProgress, summarize } from '../src/progress'
 import { validate } from '../src/validate'
 
 function family() {
@@ -42,10 +42,10 @@ test('progress is a recursive mean independent of priority and array order', () 
   toggleCompletion(data, a.id)
   emptyCompleted(data)
   reconcile(data)
-  assert.equal(parent.progress, 90)
+  assert.equal(parent.progress, 80)
   emptyTrash(data)
   reconcile(data)
-  assert.equal(parent.progress, 90)
+  assert.equal(parent.progress, 80)
   assert.equal(parent.retired, 1)
   assert.equal(data.tasks.length, 2)
   validate(data)
@@ -164,7 +164,63 @@ test('deleting an unchecked 100% task never produces an archived completion', ()
   assert.equal(parent.retired, 0)
   assert.equal(parent.progress, 40)
 })
-test('a column remembers finished work after Trash is emptied, but not deleted work', () => {
+test('100% counts until checked off, then only the remaining work counts', () => {
+  const data = blank()
+  const list = createList(data, 'Film', ['Editing'])
+  const column = data.sections[1]
+  const a = createTask(column.id, 'A')
+  const b = createTask(column.id, 'B')
+  const check = (percent: number | null) => {
+    reconcile(data)
+    const groups = summarize(data)
+    assert.equal(groups.get(column.id)?.percent, percent)
+    assert.equal(groups.get(list.id)?.percent, percent)
+  }
+  data.tasks.push(a)
+  check(0)
+  patchTask(data, a.id, { progress: 100 })
+  check(100)
+  data.tasks.push(b)
+  check(50)
+  toggleCompletion(data, a.id)
+  check(0)
+  patchTask(data, b.id, { progress: 60 })
+  check(60)
+  toggleCompletion(data, b.id)
+  check(null)
+  toggleCompletion(data, a.id)
+  check(100)
+  toggleCompletion(data, b.id)
+  check(80)
+})
+
+test('Unsorted counts open tasks but never contributes to progress, even after a rename or move', () => {
+  const data = blank()
+  const list = createList(data, 'Studio', ['Sketches', 'Plans'])
+  const [, sketches, plans, receiving] = data.sections
+  receiving.title = 'Later'
+  sketches.title = 'Unsorted'
+  data.sections.reverse()
+  const root = createTask(receiving.id, 'Idea')
+  const child = createTask(receiving.id, 'Try it', root.id, { progress: 100 })
+  data.tasks.push(child, root)
+  reconcile(data)
+  const group = (id: string) => summarize(data).get(id)!
+  assert.equal(group(receiving.id).percent, null)
+  assert.equal(group(list.id).percent, null)
+  assert.equal(group(list.id).open, 2)
+  assert.equal(root.progress, 100)
+  data.tasks.push(createTask(sketches.id, 'Draft'), createTask(plans.id, 'Brief', null, { progress: 40 }))
+  assert.equal(group(list.id).percent, 20)
+  moveTask(data, root.id, sketches.id, null)
+  assert.equal(group(sketches.id).percent, 50)
+  assert.equal(group(list.id).percent, 45)
+  moveTask(data, root.id, receiving.id, null)
+  assert.equal(group(list.id).percent, 20)
+  assert.equal(group(list.id).open, 4)
+})
+
+test('completed history survives a purge without affecting active progress', () => {
   const data = blank()
   const list = createList(data, 'Studio', ['Ideas'])
   const column = data.sections.find((s) => s.listId === list.id)!
@@ -173,14 +229,14 @@ test('a column remembers finished work after Trash is emptied, but not deleted w
   assert.equal(groupProgress(data, column.id), 0)
   toggleCompletion(data, done.id)
   trashItem(data, dropped.id)
-  assert.equal(groupProgress(data, column.id), 50)
+  assert.equal(groupProgress(data, column.id), 0)
   emptyCompleted(data)
-  assert.equal(groupProgress(data, column.id), 50)
+  assert.equal(groupProgress(data, column.id), 0)
   emptyTrash(data)
   assert.deepEqual(data.tasks.map((t) => t.title), ['open'])
   assert.equal(column.retired, 1)
-  assert.equal(groupProgress(data, column.id), 50)
-  assert.equal(groupProgress(data, list.id), 50)
+  assert.equal(groupProgress(data, column.id), 0)
+  assert.equal(groupProgress(data, list.id), 0)
   validate(data)
   assert.throws(() => validate({ ...data, sections: data.sections.map((s) => ({ ...s, retired: -1 })) }))
 })
@@ -219,27 +275,30 @@ test('malformed trees, looped dependencies and unknown dates fail validation', (
   validate(data)
 })
 
-test('the last finished child still counts when the remaining open child leaves', () => {
+test('a checked-off child has no weight, even after a purge, and the parent becomes editable again', () => {
   const data = blank()
   const parent = createTask(INBOX, 'Parent')
   const done = createTask(INBOX, 'Done', parent.id)
-  const open = createTask(INBOX, 'Open', parent.id)
+  const open = createTask(INBOX, 'Open', parent.id, { progress: 60 })
   data.tasks.push(parent, done, open)
   toggleCompletion(data, done.id)
   emptyCompleted(data)
   reconcile(data)
-  assert.equal(parent.progress, 50)
+  assert.equal(parent.progress, 60)
   trashItem(data, open.id)
   reconcile(data)
-  assert.equal(parent.progress, 100)
+  assert.equal(parent.progress, 0)
   assert.equal(parent.doneAt, null)
+  patchTask(data, parent.id, { progress: 40 })
+  reconcile(data)
+  assert.equal(parent.progress, 40)
   restoreItem(data, open.id)
   reconcile(data)
-  assert.equal(parent.progress, 50)
+  assert.equal(parent.progress, 60)
   emptyTrash(data)
   trashItem(data, open.id)
   reconcile(data)
-  assert.equal(parent.progress, 100)
+  assert.equal(parent.progress, 40)
   assert.equal(parent.retired, 1)
-  assert.equal(groupProgress(data, INBOX), 100)
+  assert.equal(groupProgress(data, INBOX), 40)
 })

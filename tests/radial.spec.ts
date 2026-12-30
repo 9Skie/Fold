@@ -245,7 +245,7 @@ test('in a small window the wheel takes the room there is', async ({ fold: f }) 
   await f.resize(860, 580)
   await page.waitForTimeout(400)
   await bare(f)
-  await expect(page.locator('.slice[data-ring="0"] text')).toHaveText(['Hall', 'Lab', 'Art', 'Video'])
+  await expect(page.locator('.slice[data-ring="0"] text tspan:first-child')).toHaveText(['Hall', 'Lab', 'Art', 'Video'])
   const view = await f.box(page.locator('.radial'))
   expect((await f.box(page.locator('.wheel .ring').first())).height).toBeGreaterThan(view.height * 0.8)
   const { x, y } = await hub(f)
@@ -311,15 +311,14 @@ test('the wheel keeps its shades while it fades away', async ({ fold: f }) => {
   expect(bare.bare).toBe(0)
 })
 
-test('a percentage always shows the finished work behind it', async ({ fold: f }) => {
+test('the receiving column has completed history without a progress percentage', async ({ fold: f }) => {
   const { page } = f
   await press(f, 'Video')
   const panel = page.getByRole('complementary', { name: 'Column' })
   const finished = panel.getByRole('button', { name: /completed$/ })
   await expect(finished).toHaveCount(0)
   await panel.getByRole('checkbox', { name: 'Complete Trailer' }).click()
-  // One of two is done, and there it is.
-  await expect(panel.locator('.progress')).toContainText('50%')
+  await expect(panel.locator('.progress')).toHaveCount(0)
   await expect(finished).toHaveText('1 completed')
   await expect(panel.locator('.sub.done')).toHaveCount(0)
   await finished.click()
@@ -329,17 +328,17 @@ test('a percentage always shows the finished work behind it', async ({ fold: f }
   // Taking the check away brings it back.
   await done.getByRole('checkbox').click()
   await expect(finished).toHaveCount(0)
-  await expect(panel.locator('.progress')).toContainText('0%')
+  await expect(panel.locator('.progress')).toHaveCount(0)
   await expect(slice(f, 'Trailer')).toBeVisible()
 
-  // Deleting a finished task doesn't undo the work, so the count still explains the number.
+  // The count remembers older work separately.
   await panel.getByRole('checkbox', { name: 'Complete Trailer' }).click()
   await finished.click()
   await done.locator('.name').click()
   await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('Trailer')
   await page.getByRole('button', { name: 'Delete task' }).click()
   await press(f, 'Video')
-  await expect(panel.locator('.progress')).toContainText('50%')
+  await expect(panel.locator('.progress')).toHaveCount(0)
   await expect(finished).toHaveText('1 completed')
   await expect(finished).toBeDisabled()
 })
@@ -352,16 +351,19 @@ test('the middle keeps its own name; what you hover shows in a tip beside the po
   const at = await f.box(slice(f, 'Trailer').locator('text'))
   await page.mouse.move(at.cx, at.cy)
   await expect(tip).toHaveClass(/on/)
-  await expect(tip).toHaveText(/^TrailerTask\s·\s\d+%$/)
+  await expect(tip).toHaveText('TrailerTask')
   await expect(page.locator('.hub')).toHaveText(project!)
   expect((await f.box(tip)).bottom, 'never under the pointer').toBeLessThan(at.cy)
   const next = await f.box(slice(f, 'Video').locator('text'))
   await page.mouse.move(next.cx, next.cy)
-  await expect(tip).toHaveText(/^VideoColumn\s·\s\d+%$/)
+  await expect(tip).toHaveText('VideoColumn')
+  const hall = await f.box(slice(f, 'Hall').locator('text'))
+  await page.mouse.move(hall.cx, hall.cy)
+  await expect(tip).toHaveText(/^HallColumn\s·\s\d+%$/)
   await expect(page.locator('.hub')).toHaveText(project!)
   const last = await f.box(slice(f, 'Opening speech').locator('text'))
   await page.mouse.move(last.cx, last.cy)
-  await expect(tip).toHaveText(/^Opening speechSubtask\s·\s25%$/)
+  await expect(tip).toHaveText('Opening speechSubtask')
   await page.mouse.down()
   await expect(tip).not.toHaveClass(/on/)
   await page.mouse.up()
@@ -855,10 +857,10 @@ test('the list and its columns have the colors the other way around, so they nev
     }
     return all.map((el) => {
       const color = el.matches('.hub') ? getComputedStyle(el.querySelector('.disc')!).fill : getComputedStyle(el.querySelector('stop.rest')!).stopColor
-      return { kind: el.getAttribute('data-kind')!, color, over: light(color) - light(getComputedStyle(el.querySelector('text')!).fill), rim: !!el.querySelector('.rim') && el.classList.contains('p0') }
+      return { kind: el.getAttribute('data-kind')!, unsorted: el.hasAttribute('data-unsorted'), color, over: light(color) - light(getComputedStyle(el.querySelector('text')!).fill), rim: !!el.querySelector('.rim') && el.classList.contains('p0') }
     })
   })
-  const colors = async (kind: string) => new Set((await looks()).filter((look) => look.kind === kind).map((look) => look.color))
+  const colors = async (kind: string, unsorted = false) => new Set((await looks()).filter((look) => look.kind === kind && look.unsorted === unsorted).map((look) => look.color))
   const right = async (theme: string) => {
     for (const { kind, over, rim } of await looks()) {
       expect(rim, 'the only rims are those of priorities').toBe(false)
@@ -871,6 +873,9 @@ test('the list and its columns have the colors the other way around, so they nev
     await right(theme)
     const [list, column] = [[...await colors('list')], [...await colors('column')]]
     expect([list.length, column.length]).toEqual([1, 1])
+    const receiving = [...await colors('column', true)]
+    expect(receiving).toHaveLength(1)
+    expect(receiving).not.toEqual(column)
     expect(list, 'and not the same gray for both').not.toEqual(column)
 
     // In the middle a column keeps its color, and its tasks are the first ring now.
@@ -1158,13 +1163,13 @@ test('the keyboard can do all of it', async ({ fold: f }) => {
   expect(await f.order('Vanishing points')).toEqual([])
 })
 
-test('finishing a task takes it off the wheel but its progress still counts', async ({ fold: f }) => {
+test('checking off a task removes its progress from the wheel', async ({ fold: f }) => {
   await press(f, 'Values')
   const before = Number((await slice(f, 'Art').getAttribute('aria-label'))!.match(/(\d+)%/)![1])
   await f.page.getByRole('checkbox', { name: 'Complete Values' }).click()
   await expect(slice(f, 'Values')).toHaveCount(0)
   const after = Number((await slice(f, 'Art').getAttribute('aria-label'))!.match(/(\d+)%/)![1])
-  expect(after).toBeGreaterThan(before)
+  expect([before, after]).toEqual([15, 10])
 })
 
 test('every name on the wheel can be read, in both themes', async ({ fold: f }) => {

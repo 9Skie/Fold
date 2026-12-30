@@ -91,7 +91,7 @@ export function Chip({ id, label, icon, set, ...rest }: {
   )
 }
 
-/** Finished tasks still count toward the percentage. This is where you see them. */
+/** Completed history stays accessible independently of active progress. */
 export function Finished({ id, tasks, retired = 0 }: { id: string; tasks: Task[]; retired?: number }) {
   const api = useApi()
   const [open, setOpen] = useState(false)

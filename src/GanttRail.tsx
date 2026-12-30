@@ -9,7 +9,7 @@ import { capture } from './motion'
 import { isDated, nest } from './moving'
 import { branch, patchTask } from './operations'
 import { actionFor } from './shortcuts'
-import { Adder, Check, OneMore, Rename } from './ui'
+import { Adder, Check, OneMore, Rename, Share } from './ui'
 import type { GanttChart } from './useGantt'
 import type { Carry } from './useGanttDrag'
 
@@ -63,7 +63,7 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
     <div className="g-rail" ref={rail}>
       <div className="g-strip" ref={(el) => { strips.current[0] = el }} />
       {nearRows.map((r) => r.kind === 'add' ? (draft?.sectionId === r.section.id ? (
-        <div key={draft.id} className="g-name" data-flip={'name-' + draft.id} style={{ top: index.get(r.id)! * ROW }}>
+        <div key={draft.id} className="g-name" data-unsorted={api.groups.get(r.section.id)?.unsorted || undefined} data-flip={'name-' + draft.id} style={{ top: index.get(r.id)! * ROW }}>
           <Check on={false} label="new task" toggle={() => {}} />
           <span className={'title' + (draft.title ? '' : ' unnamed')}>{draft.title || 'New task'}</span>
         </div>
@@ -98,6 +98,7 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
         <div
           key={r.id}
           className="g-name group"
+          data-unsorted={api.groups.get(r.id)?.unsorted || undefined}
           data-flip={'name-' + r.id}
           data-lit={goal === r.id || undefined}
           style={{ top: index.get(r.id)! * ROW }}
@@ -118,7 +119,8 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
           )}
           {/* The same number as in Kanban, and why there are fewer here. */}
           <span className="num">{r.scheduled < r.total ? `${r.scheduled}\u00a0of\u00a0${r.total} scheduled` : r.total}</span>
-          {api.place(r.id).list.defaultSectionId !== r.id && (
+          <Share percent={api.groups.get(r.id)?.percent} />
+          {!api.groups.get(r.id)?.unsorted && (
             <button className="icon small" title="Delete column" aria-label={'Delete column ' + r.section.title} onClick={() => api.trash(r.id)}>
               <Trash2 size={14} />
             </button>
@@ -128,6 +130,7 @@ export function GanttRail({ chart, carry, listId }: { chart: GanttChart; carry: 
         <div
           key={r.id}
           className={'g-name' + (api.selected === r.id ? ' current' : '') + (lifted(r.id) && held?.id !== r.id ? ' lifted' : '') + (api.leaving.has(r.id) ? ' done' : '')}
+          data-unsorted={api.groups.get(r.task.sectionId)?.unsorted || undefined}
           data-flip={'name-' + r.id}
           {...api.selection.mark(r.id)}
           style={{ top: index.get(r.id)! * ROW, '--depth': r.depth } as CSSProperties}

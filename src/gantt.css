@@ -76,7 +76,15 @@
 .g-name .num { flex: 0 1000 auto; min-width: min-content; height: 20px; overflow: hidden; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 .g-name .num::before { content: '\200b'; }
 .g-name:hover .num { min-width: calc-size(min-content, size - 33px); }
+/* Keep the name still when the delete button takes the percentage's place. */
+.g-name:has(> .share) .num { min-width: calc-size(min-content, min(size, 40px)); }
+.g-name .share { margin-left: auto; min-width: 24px; font-size: 12px; text-align: right; }
+.g-name .share + .icon { position: absolute; right: 8px; }
+.g-name:is(:hover, :has(> .icon:focus-visible)):has(> .icon) .share { visibility: hidden; }
 .g-name h2, .g-name.group .rename { font-weight: 600; font-size: 13.5px; }
+.g-name[data-unsorted]:not(:hover) h2, .g-loose [data-unsorted] h3:not(:hover) { color: var(--unsorted-heading); }
+.g-name[data-unsorted]:not(.current, [data-marked], .done, :hover, :focus-visible) .title,
+.g-loose [data-unsorted] .loose:not(.current, [data-marked], .done, :hover) .title { color: var(--text-2); }
 /* Columns are divided by a line, here and across the days. It takes no room, so the name stays in the middle of its row. */
 .g-name.group:not([style*='top: 0px'])::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line-strong); }
 .g-rule { position: absolute; left: 0; right: 0; height: 1px; background: var(--line-strong); pointer-events: none; }
@@ -170,6 +178,10 @@
 .g-bar.active { --tone: var(--go); }
 .g-bar.waiting { --tone: var(--wait); }
 .g-bar.overdue { --tone: var(--late); }
+[data-theme='light'] .gantt { --unsorted-brightness: 1.13; }
+.g-bar[data-unsorted]:not(.current, [data-marked], .target, .live, :hover) {
+  filter: saturate(52%) brightness(var(--unsorted-brightness, 0.84));
+}
 /* These follow the pointer or the scale exactly. */
 .g-bar.live, .zooming .g-bar { transition-duration: 0s, 160ms, 280ms, 160ms, 120ms; }
 .g-bar:hover, .g-bar.live { z-index: 1; }

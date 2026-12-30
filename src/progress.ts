@@ -7,56 +7,52 @@ export function averageProgress(sum: number, count: number) {
 }
 
 interface Group {
-  percent: number
+  percent: number | null // no percentage when there is nothing to measure
   open: number // all open tasks, including subtasks
-  done: number // completed root tasks, including those in Trash or permanently removed
-  roots: number
+  unsorted: boolean
 }
 
 export type Groups = ReadonlyMap<string, Group>
-const group = (): Group => ({ percent: 0, open: 0, done: 0, roots: 0 })
+type ProgressData = Pick<Data, 'lists' | 'sections' | 'tasks'>
+const group = (unsorted = false) => ({
+  open: 0, unsorted, sum: 0, count: 0,
+  get percent() { return this.count ? averageProgress(this.sum, this.count) : null },
+})
 
-/** A column averages its roots. A list gives every nonempty column an equal share.
- * Build the counts and percentages together so all views agree, including Radial.
+/** A column averages open roots. Each contributing column has equal weight in its list.
+ * Unsorted still contributes to the number of open tasks in the sidebar.
  */
-export function summarize({ sections, tasks }: Pick<Data, 'sections' | 'tasks'>): Groups {
-  const groups = new Map<string, Group>()
+export function summarize({ lists, sections, tasks }: ProgressData): Groups {
+  const groups = new Map<string, ReturnType<typeof group>>()
+  const defaults = new Set(lists.map((l) => l.defaultSectionId))
   for (const s of sections) {
-    if (s.deletedAt) continue
-    const done = s.retired ?? 0
-    groups.set(s.id, { percent: 100 * done, open: 0, done, roots: done })
+    if (!s.deletedAt) groups.set(s.id, group(defaults.has(s.id)))
   }
   for (const t of tasks) {
+    if (t.deletedAt || t.doneAt) continue
     const column = groups.get(t.sectionId)
-    if (!column || (t.deletedAt && !t.doneAt)) continue
-    if (!t.doneAt) column.open++
-    if (t.parentId) continue
-    column.roots++
-    if (t.doneAt) column.done++
-    column.percent += t.doneAt ? 100 : t.progress
+    if (!column) continue
+    column.open++
+    if (t.parentId || column.unsorted) continue
+    column.count++
+    column.sum += t.progress
   }
-  const counts = new Map<string, number>()
   for (const s of sections) {
     const column = groups.get(s.id)
-    if (!column) continue
-    column.percent = averageProgress(column.percent, column.roots)
     // Inbox is both its list and its only column.
-    if (s.id === s.listId || !column.roots) continue
+    if (!column || s.id === s.listId) continue
     const list = groups.get(s.listId) ?? group()
-    list.percent += column.percent
     list.open += column.open
-    list.done += column.done
-    list.roots += column.roots
+    const percent = column.percent
+    if (percent !== null) {
+      list.sum += percent
+      list.count++
+    }
     groups.set(s.listId, list)
-    counts.set(s.listId, (counts.get(s.listId) ?? 0) + 1)
-  }
-  for (const [id, count] of counts) {
-    const list = groups.get(id)!
-    list.percent = averageProgress(list.percent, count)
   }
   return groups
 }
 
-export function groupProgress(data: Pick<Data, 'sections' | 'tasks'>, id: string) {
+export function groupProgress(data: ProgressData, id: string) {
   return summarize(data).get(id)?.percent ?? 0
 }

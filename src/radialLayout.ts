@@ -18,6 +18,9 @@ export interface Arc {
   ring: number
   progress: number
   priority: Priority
+  /** Its progress is also written under its name. */
+  share?: boolean
+  unsorted?: boolean
   /** Its priority shows as a colored rim. 1 is a full one, and in between it comes or goes. */
   rim: number
 }
@@ -70,8 +73,8 @@ function spread(root: Node, ringOf: (level: number) => Pick<Arc, 'ring' | 'r0' |
     const a0 = node.sibling ? arcs.get(parent.children[node.sibling - 1].id)!.a1 : start
     const a1 = node.sibling + 1 === parent.children.length ? end : a0 + ((end - start) * node.weight) / parent.childWeight
     const ring = (rings[level] ??= ringOf(level))
-    const { id, title, kind, progress, priority } = node
-    arcs.set(id, { id, title, kind, a0, a1, ...ring, progress, priority, rim: priority && !isThin(ring) ? 1 : 0 })
+    const { id, title, kind, progress, priority, share, unsorted } = node
+    arcs.set(id, { id, title, kind, a0, a1, ...ring, progress, priority, share, unsorted, rim: priority && !isThin(ring) ? 1 : 0 })
     if (level + 1 >= limit) i = node.end - 1
   }
   return arcs
@@ -359,7 +362,7 @@ const ease = (t: number) => 1 - (1 - t) ** 4
 const numbers = ['a0', 'a1', 'r0', 'r1', 'progress', 'rim'] as const
 const sameName = (a: Label | null, b: Label | null) =>
   a === b ||
-  (!!a && !!b && a.tilt === b.tilt && a.size === b.size && a.strong === b.strong && a.lines.join('\n') === b.lines.join('\n'))
+  (!!a && !!b && a.tilt === b.tilt && a.size === b.size && a.strong === b.strong && a.share === b.share && a.lines.join('\n') === b.lines.join('\n'))
 
 export function between(from: Picture, to: Picture, t: number): Picture {
   const k = ease(t)

@@ -74,7 +74,7 @@ Search matches list names, task titles, and note text. In **Settings** you can h
 
 Click a task to edit its title, progress, dates, priority, dependencies, subtasks, and notes. The top of the panel shows its location. Notes support Markdown and math. Paste or drop images and files directly into a note.
 
-Progress and completion are separate. A task at 100% stays visible until you check it off. Finished tasks still count toward the progress of their parent, column, and list.
+Progress and completion are separate. A task at 100% stays visible until you check it off. A parent or column shows the average of its open tasks, and a list shows the average of its columns. Finished tasks and Unsorted don’t count.
 
 **Completed** holds finished tasks. Emptying Completed moves them to **Trash**, where you can restore them. **Empty Trash permanently removes the deleted items** and the local snapshots that contain them.
 

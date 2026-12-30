@@ -19,6 +19,7 @@ export function validateTaskFields(t: Task) {
       Number.isInteger(t.retired) &&
       t.retired >= 0 &&
       percent(t.progress) &&
+      (t.manualProgress === undefined || percent(t.manualProgress)) &&
       (t.previousProgress === undefined || percent(t.previousProgress)) &&
       [0, 1, 2, 3].includes(t.priority) &&
       optionalString(t.doneAt) &&

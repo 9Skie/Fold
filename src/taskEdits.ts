@@ -36,7 +36,7 @@ export class TaskPositions {
     if (at === undefined || data.tasks[at].deletedAt) return
     const original = data.tasks[at]
     const task = { ...original }
-    updateFields(task, patch)
+    updateFields(task, patch, this.children.has(id))
     validateTaskFields(task)
     const tasks = data.tasks.slice()
     tasks[at] = task

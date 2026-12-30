@@ -48,7 +48,7 @@ export function GanttTray({ chart, carry, prefs, pref }: Pick<GanttOptions, 'pre
   }
   // These don't change while bars move or the scale does, so they aren't redrawn for it.
   const chips = useMemo(() => loose.map(({ section, items }) => (
-    <div key={section.id} data-flip={'loose-' + section.id}>
+    <div key={section.id} data-unsorted={api.groups.get(section.id)?.unsorted || undefined} data-flip={'loose-' + section.id}>
       <h3>{section.title}</h3>
       {items.map(({ task, depth, parent, closed }) => (
         <div

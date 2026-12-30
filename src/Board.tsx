@@ -8,17 +8,11 @@ import { pickUp, sendOff } from './moving'
 import { placeBefore } from './operations'
 import { stayLit } from './TaskRow'
 import { RowMenu, TaskCard, useTree } from './TaskRows'
-import { Adder, Popover, Rename, type Anchor } from './ui'
+import { Adder, Popover, Rename, Share, type Anchor } from './ui'
 import { taskId } from './useTaskSelection'
 import './board.css'
 
 const plus = <Plus size={16} strokeWidth={1.8} />
-/** How far along a column or a whole list is: the same number as in Radial. */
-export function Share({ id }: { id: string }) {
-  const group = useApi().groups.get(id)
-  if (!group?.roots) return null
-  return <span className="share" title={group.done ? `Includes ${group.done} completed` : undefined}>{group.percent}%</span>
-}
 
 function AddTask({ section, label, id, tree }: {
   section: Section; label: string; id?: string; tree: ReturnType<typeof useTree>
@@ -160,18 +154,18 @@ export function Board({ listId, sections, tasks, reveal }: { listId: string; sec
     >
       {sections.map((s, i) => {
         const roots = tree.children.get(s.id) ?? []
-        const count = api.groups.get(s.id)?.open ?? 0
-        const permanent = api.place(s.id).list.defaultSectionId === s.id
+        const group = api.groups.get(s.id)
+        const permanent = group?.unsorted
         return (
-          <section key={s.id} className="column" data-section={s.id} data-flip={s.id} aria-label={s.title}>
+          <section key={s.id} className="column" data-unsorted={permanent || undefined} data-section={s.id} data-flip={s.id} aria-label={s.title}>
             <div className="column-head" onPointerDown={(e) => dragColumn(e, s)}>
               {renaming === s.id ? (
                 <Rename value={s.title} label="Column name" save={(name) => api.retitle(s.id, name)} close={() => setRenaming(null)} />
               ) : (
-                <h2 title={permanent ? 'Tasks moved to this list arrive here. Double-click to rename.' : 'Double-click to rename'} onDoubleClick={() => setRenaming(s.id)}>{s.title}</h2>
+                <h2 title={permanent ? 'Tasks moved here stay out of list progress. Double-click to rename.' : 'Double-click to rename'} onDoubleClick={() => setRenaming(s.id)}>{s.title}</h2>
               )}
-              <span className="num">{count}</span>
-              <Share id={s.id} />
+              <span className="num">{group?.open ?? 0}</span>
+              <Share percent={group?.percent} />
               {!permanent && <button
                 className="icon small"
                 title="Delete column"

@@ -5,9 +5,9 @@ import { ApiContext, defaults } from './api'
 import { pullEdge } from './drag'
 import { arrive, capture, linger } from './motion'
 import { useWorkspace } from './useWorkspace'
-import { Rename, Toast } from './ui'
+import { Rename, Share, Toast } from './ui'
 import { Sidebar } from './Sidebar'
-import { Board, Share, SimpleList } from './Board'
+import { Board, SimpleList } from './Board'
 import { Completed, Today, Trash } from './Pages'
 import { Panel } from './Panel'
 import { PanelTrack } from './PanelTrack'
@@ -97,7 +97,7 @@ export function App({ initial }: { initial: Data | null }) {
             ) : (
               <h1 title={custom ? 'Double-click to rename' : undefined} onDoubleClick={custom ? () => setRetitling(true) : undefined}>{title}</h1>
             ))}
-            {custom && <Share id={here} />}
+            {custom && <Share percent={api.groups.get(here)?.percent} />}
             <div className="space" style={{ order: 1 }} />
             {view && (
               <div style={{ order: 3 }}>
